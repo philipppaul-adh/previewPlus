@@ -454,13 +454,16 @@ html.pp-resizing, html.pp-resizing * { cursor: col-resize !important; user-selec
 .pp-toc a:hover { color: var(--pp-fg); }
 .pp-toc a[aria-current] { color: var(--pp-accent); font-weight: 600; }
 
-/* Mermaid diagrams (R13): centred, never wider than the column; wide ones scroll in their box. */
+/* Mermaid diagrams (R13): centred; wide ones shrink to fit, down to a limit set in diagrams.ts,
+   and scroll sideways in their box beyond it. */
 .markdown-body .pp-mermaid {
   margin: 0 0 var(--pp-space);
   overflow-x: auto;
   text-align: center;
 }
 .markdown-body .pp-mermaid > svg { max-width: 100%; height: auto; }
+/* Mermaid draws Gantt axis dates at a fixed 10 px; match the chart's other text. */
+.markdown-body .pp-mermaid .grid .tick text { font-size: 13px; }
 .markdown-body .pp-mermaid-error {
   margin: 0 0 0.5em;
   color: var(--pp-fg-muted);

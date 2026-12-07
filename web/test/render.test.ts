@@ -61,6 +61,13 @@ test('R7: footnotes', () => {
   assert.match(out, /<li id="fn1" class="footnote-item"><p>Source\./);
 });
 
+test('R7: a footnote cited twice shows the same number both times, as on GitHub', () => {
+  const out = html('One.[^a] Two.[^a]\n\n[^a]: Source.\n');
+  assert.match(out, /<a href="#fn1" id="fnref1">\[1\]<\/a>/);
+  assert.match(out, /<a href="#fn1" id="fnref1:1">\[1\]<\/a>/, 'second citation: own id, same number');
+  assert.doesNotMatch(out, /\[1:1\]/);
+});
+
 test('R8: headings get GitHub ids and an anchor link', () => {
   const out = html('## 11. Open Issues\n');
   assert.match(out, /<h2 id="11-open-issues"><a class="anchor" aria-hidden="true" tabindex="-1" href="#11-open-issues"><\/a>11. Open Issues<\/h2>/);

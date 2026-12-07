@@ -151,7 +151,7 @@ final class Checks {
             try? await Task.sleep(for: .milliseconds(100))
             dark = await js(f.view, fill)
         }
-        expect(light == "rgb(238, 234, 253)" && dark == "rgb(47, 42, 69)", "diagram colours follow light and dark live (\(light) → \(dark))")
+        expect(light == "rgb(255, 255, 255)" && dark == "rgb(38, 38, 38)", "diagram colours (--pp-diagram-fill) follow light and dark live (\(light) → \(dark))")
         f.window.orderOut(nil)
     }
 

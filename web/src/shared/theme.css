@@ -29,7 +29,6 @@
   --pp-hover: #00000010;
   --pp-accent: #7458e8;
   --pp-accent-soft: #7458e826;     /* selection, active entries */
-  --pp-accent-surface: #eeeafd;    /* solid accent tint: diagram nodes */
   --pp-link: var(--pp-accent);
 
   /* Code colours (R9), in the direction of Obsidian's, each at least 4.5:1 on code blocks. */
@@ -43,6 +42,18 @@
   --pp-code-property: #00787a;   /* attributes, properties, keys */
   --pp-code-added-bg: #0f7a3d1f;
   --pp-code-removed-bg: #c8283f1f;
+
+  /* Diagrams (R13): a print look, black on white, with pale yellow notes. Pie and Gantt shades
+     all carry --pp-diagram-text at 4.5:1 or more. */
+  --pp-diagram-fill: #ffffff;
+  --pp-diagram-fill-alt: #f2f2f2;  /* clusters, alternate rows, active Gantt tasks */
+  --pp-diagram-stroke: #333333;    /* outlines and lines */
+  --pp-diagram-text: #1a1a1a;
+  --pp-diagram-note: #fff8d6;
+  --pp-diagram-note-stroke: #c9b75a;
+  --pp-diagram-done: #c3c3c3;      /* finished Gantt tasks */
+  --pp-diagram-today: #c8283f;     /* Gantt's today line */
+  --pp-diagram-pie: #a6a6a6, #e0e0e0, #c3c3c3, #f2f2f2, #8f8f8f, #d1d1d1, #b5b5b5, #ebebeb;
 }
 
 /* View > Use Full Width: the shell sets this class; content then spans the window. */
@@ -62,7 +73,6 @@ html.pp-full-width { --pp-measure: 100vw; }
     --pp-hover: #ffffff12;
     --pp-accent: #9a8af5;
     --pp-accent-soft: #9a8af533;
-    --pp-accent-surface: #2f2a45;
 
     --pp-code-keyword: #fa99cd;
     --pp-code-string: #44cf6e;
@@ -74,6 +84,16 @@ html.pp-full-width { --pp-measure: 100vw; }
     --pp-code-property: #53dfdd;
     --pp-code-added-bg: #44cf6e26;
     --pp-code-removed-bg: #fb6a7026;
+
+    --pp-diagram-fill: #262626;
+    --pp-diagram-fill-alt: #333333;
+    --pp-diagram-stroke: #bdbdbd;
+    --pp-diagram-text: #e6e6e6;
+    --pp-diagram-note: #3d3a28;
+    --pp-diagram-note-stroke: #8c8456;
+    --pp-diagram-done: #4a4a4a;
+    --pp-diagram-today: #fb6a70;
+    --pp-diagram-pie: #555555, #2b2b2b, #474747, #222222, #5c5c5c, #363636, #505050, #303030;
   }
 }
 

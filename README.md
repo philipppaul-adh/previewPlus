@@ -144,8 +144,11 @@ three test hooks: `ViewerWebView.onRequest` (every `viewer:` request), `isNetwor
   `ViewerShowTableOfContents`, `ViewerTableOfContentsWidth`, `ViewerPageZoom`, `ViewerAppearance`). The shell only sets a class on the page
   (`pp-full-width`, `pp-show-toc`); the page's CSS and script decide what it means.
 - **Mermaid diagrams now (R13), not in M6.** The owner asked for them early. ```` ```mermaid ````
-  blocks draw with Mermaid 12 in strict security mode, in the theme colours, and redraw when
-  the appearance changes. The library is a separate chunk that loads only for documents with a
+  blocks draw with Mermaid 12 in strict security mode and redraw when the appearance changes.
+  They use a print look the owner chose: black outlines on white (light on dark grey in dark
+  mode), pale yellow notes, grey pie slices, all from `--pp-diagram-*` in `theme.css`. Gantt
+  charts draw at the column's width; other wide diagrams shrink to fit, but not below 75%, and
+  scroll sideways beyond that. The library is a separate chunk that loads only for documents with a
   diagram. A broken diagram shows Mermaid's error above its source. Mermaid 12's default ELK
   layout is left out for its licence; diagrams use the classic dagre layout. See THIRD_PARTY.md,
   which also records D3's ISC licence as a deviation.

@@ -20,6 +20,8 @@ export function createMarkdown(): Markdown {
   // linkify-it 6 finds www. addresses only with fuzzy matching on; gfmAutolinksOnly trims the rest.
   md.linkify.set({ fuzzyLink: true, fuzzyEmail: true });
   md.use(footnote).use(taskLists).use(headingAnchors).use(localImages).use(diagramBlocks);
+  // A footnote cited twice reads [1] both times, as on GitHub, not [1] and [1:1].
+  md.renderer.rules.footnote_caption = (tokens, idx) => `[${Number(tokens[idx].meta?.id ?? 0) + 1}]`;
   md.core.ruler.after('linkify', 'pp_gfm_autolinks', gfmAutolinksOnly);
   md.core.ruler.push('pp_table_cells', markShortCells);
   md.core.ruler.push('pp_table_wrap', wrapTables);
