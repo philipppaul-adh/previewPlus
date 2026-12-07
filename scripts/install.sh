@@ -12,9 +12,14 @@ DEST="$HOME/Applications/$APP_NAME.app"
 if [ "${1:-}" = "--build" ]; then scripts/build-app.sh; fi
 [ -d "$SRC" ] || { echo "install.sh: $SRC is missing; run scripts/build-app.sh first" >&2; exit 1; }
 
+if [ -d "$DEST" ] && diff -rq "$SRC" "$DEST" >/dev/null 2>&1; then
+  echo "install.sh: $DEST is already this build; nothing to do"
+  exit 0
+fi
+
 # Replacing the bundle under a running copy would leave it in an odd state.
 if pgrep -f "$DEST/Contents/MacOS/" >/dev/null; then
-  echo "install.sh: $APP_NAME is running from $DEST; quit it and run again" >&2
+  echo "install.sh: $APP_NAME is running from $DEST and is older than this build; quit it and run again" >&2
   exit 1
 fi
 

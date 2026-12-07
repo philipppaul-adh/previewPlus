@@ -207,6 +207,14 @@ final class Checks {
             expect(b.size == a.size, "same size as the front window (\(Int(b.width))x\(Int(b.height)))")
             let dx = b.minX - a.minX, dy = a.maxY - b.maxY
             expect(dx > 0 && dx <= 40 && dy >= 0 && dy <= 40, "cascaded just below and right of it (dx \(Int(dx)), dy \(Int(dy)))")
+
+            print("closing the last document window quits the app (D7)")
+            var quit = false
+            ViewerDocumentController.terminate = { quit = true }
+            docA.windowControllers.first?.window?.performClose(nil)
+            docB.windowControllers.first?.window?.performClose(nil)
+            let quitInTime = await wait(until: { quit }, timeout: 3)
+            expect(quitInTime, "app quits within 3 s" + (quitInTime ? "" : " (blocked by \(ViewerDocumentController.idleBlocker() ?? "nothing"))"))
             windowB.orderOut(nil)
             windowA.orderOut(nil)
             docA.close()
