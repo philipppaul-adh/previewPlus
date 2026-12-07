@@ -1,7 +1,7 @@
 // Renders a document to PNG in light and dark mode through the app's real renderer
 // (docs/intend.md §7.2). Usage:
 //
-//   pp-snapshot <file> --out <dir> [--web-root <dir>] [--width 900] [--max-height 16000]
+//   pp-snapshot <file> --out <dir> [--web-root <dir>] [--width 900] [--max-height 8000]
 //               [--appearance light|dark|both]
 //
 // Writes <dir>/<file-name>.light.png and/or .dark.png and prints the render time per appearance.
@@ -13,7 +13,7 @@ struct Options {
     var file: URL
     var out: URL
     var width: CGFloat = 900
-    var maxHeight: CGFloat = 16000
+    var maxHeight: CGFloat = 8000
     var appearances: [String] = ["light", "dark"]
 }
 
@@ -32,7 +32,7 @@ func parseOptions() -> Options {
         case "--out": out = URL(fileURLWithPath: value(), isDirectory: true)
         case "--web-root": WebAssets.overrideRoot = URL(fileURLWithPath: value(), isDirectory: true)
         case "--width": options.width = CGFloat(Double(value()) ?? 900)
-        case "--max-height": options.maxHeight = CGFloat(Double(value()) ?? 16000)
+        case "--max-height": options.maxHeight = CGFloat(Double(value()) ?? 8000)
         case "--appearance":
             let v = value()
             options.appearances = v == "both" ? ["light", "dark"] : [v]
@@ -102,7 +102,11 @@ final class Snapshotter {
     func capture(_ webView: WKWebView, window: NSWindow, appearance: String) {
         webView.evaluateJavaScript("document.documentElement.scrollHeight") { [self] result, _ in
             MainActor.assumeIsolated {
-                let height = min(CGFloat((result as? NSNumber)?.doubleValue ?? 900), self.options.maxHeight)
+                let full = CGFloat((result as? NSNumber)?.doubleValue ?? 900)
+                if full > self.options.maxHeight {
+                    FileHandle.standardError.write(Data("pp-snapshot: page is \(Int(full)) px tall; capturing the first \(Int(self.options.maxHeight)) px\n".utf8))
+                }
+                let height = min(full, self.options.maxHeight)
                 window.setContentSize(NSSize(width: self.options.width, height: max(height, 200)))
                 window.contentView?.layoutSubtreeIfNeeded()
                 // Give WebKit a moment to lay out and paint at the new size.

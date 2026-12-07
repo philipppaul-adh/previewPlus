@@ -14,6 +14,10 @@ public final class ViewerDocument: NSDocument {
         else {
             throw CocoaError(.fileReadUnsupportedScheme)
         }
+        // Only regular files: never FIFOs, devices or folders that happen to carry a .md name.
+        guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
+            throw CocoaError(.fileReadUnknown)
+        }
     }
 
     public override func makeWindowControllers() {

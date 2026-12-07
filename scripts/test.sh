@@ -5,4 +5,8 @@ cd "$(dirname "$0")/.."
 # Command Line Tools need the Swift Testing macro plugin path spelled out.
 PLUGINS="$(dirname "$(xcrun --find swift)")/../lib/swift/host/plugins/testing"
 swift test -Xswiftc -plugin-path -Xswiftc "$PLUGINS"
-(cd web && npm run --silent typecheck && if ls test/*.test.ts >/dev/null 2>&1; then npm test --silent; fi)
+(cd web && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } && npm run --silent build)
+swift build --product pp-check
+"$(swift build --show-bin-path)/pp-check" --web-root web/dist
+(cd web && npm run --silent typecheck \
+  && if find test -name '*.test.ts' 2>/dev/null | grep -q .; then npm test --silent; fi)

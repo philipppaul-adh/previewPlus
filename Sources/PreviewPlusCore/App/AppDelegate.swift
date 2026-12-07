@@ -2,10 +2,12 @@ import AppKit
 
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
-    let recentMenuDelegate = RecentDocumentsMenuDelegate()
+    private var openPanelShowing = false
 
     public func applicationWillFinishLaunching(_ notification: Notification) {
-        _ = NSDocumentController.shared  // must exist before open-document events arrive
+        // The first controller created becomes NSDocumentController.shared. It must exist before
+        // open-document events arrive.
+        _ = ViewerDocumentController()
         NSApp.mainMenu = MainMenu.build(appDelegate: self)
     }
 
@@ -16,14 +18,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
 
     /// Launched (or re-activated) without a file: a viewer has no "Untitled", so show Open instead.
     public func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        true
+        !openPanelShowing  // a Dock click while the panel is up must not open a second one
     }
 
     public func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
         let controller = NSDocumentController.shared
-        controller.beginOpenPanel { urls in
+        openPanelShowing = true
+        controller.beginOpenPanel { [weak self] urls in
+            self?.openPanelShowing = false
             guard let urls, !urls.isEmpty else {
-                if controller.documents.isEmpty { NSApp.terminate(nil) }
+                if controller.documents.isEmpty { ViewerDocumentController.terminateWhenIdle() }
                 return
             }
             for url in urls {

@@ -10,6 +10,7 @@ public final class FileWatcher {
     private var source: DispatchSourceFileSystemObject?
     private var pendingChange: DispatchWorkItem?
     private var reopenAttempts = 0
+    private var stopped = false
 
     /// Delay that merges bursts of events (one save often fires several).
     var debounce: TimeInterval = 0.08
@@ -23,9 +24,11 @@ public final class FileWatcher {
     }
 
     public func start() {
-        stop()
+        source?.cancel()
+        source = nil
+        stopped = false
         guard let url = currentURL() else { return }
-        let fd = open(url.path, O_EVTONLY)
+        let fd = open(url.path, O_EVTONLY | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else {
             scheduleReopen()
             return
@@ -48,6 +51,7 @@ public final class FileWatcher {
     }
 
     public func stop() {
+        stopped = true
         source?.cancel()
         source = nil
         pendingChange?.cancel()
@@ -56,20 +60,24 @@ public final class FileWatcher {
 
     private func handle(_ events: DispatchSource.FileSystemEvent) {
         if !events.isDisjoint(with: [.delete, .rename, .revoke]) {
-            // The inode we watch is gone or moved; watch whatever now sits at the path.
+            // The inode we watch is gone or moved; watch whatever now sits at the path. The reopen
+            // reports the change once the new file is there, so don't report it twice.
             source?.cancel()
             source = nil
             scheduleReopen()
+            return
         }
         scheduleChange()
     }
 
+    /// Polls for the file to come back: every 0.1 s for about 5 s, then every 2 s for as long as
+    /// the watcher lives.
     private func scheduleReopen() {
-        guard reopenAttempts < 50 else { return }  // about 5 s, then give up until the next start()
         reopenAttempts += 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+        let delay = reopenAttempts <= 50 ? 0.1 : 2.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.source == nil else { return }
+                guard let self, self.source == nil, !self.stopped else { return }
                 if let url = self.currentURL(), FileManager.default.fileExists(atPath: url.path) {
                     self.start()
                     self.scheduleChange()

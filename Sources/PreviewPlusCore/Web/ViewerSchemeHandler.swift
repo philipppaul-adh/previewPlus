@@ -6,15 +6,38 @@ import WebKit
 public struct WebDocumentContent: Sendable {
     /// The opened file, served at `viewer://document`.
     public var fileURL: URL
-    /// Folder tree that `viewer://resource/...` may read from (R20).
-    public var resourceRoot: URL
-    /// Types `viewer://resource/...` may serve (R20).
+    /// Types `viewer://resource/...` may serve from the document's folder tree (R20).
     public var resourceTypes: [UTType]
+    /// Extra `connect-src` entries for this page's policy, such as `viewer://rows` for CSV.
+    public var connectSources: [String]
+    /// Largest file `viewer://document` serves. Bigger files get an error page instead.
+    public var maxDocumentBytes: Int
 
-    public init(fileURL: URL, resourceRoot: URL, resourceTypes: [UTType]) {
+    /// Folder tree that `viewer://resource/...` may read from (R20).
+    public var resourceRoot: URL { fileURL.deletingLastPathComponent() }
+
+    public init(fileURL: URL, resourceTypes: [UTType], connectSources: [String] = [],
+                maxDocumentBytes: Int = 100 * 1024 * 1024) {
         self.fileURL = fileURL
-        self.resourceRoot = resourceRoot
         self.resourceTypes = resourceTypes
+        self.connectSources = connectSources
+        self.maxDocumentBytes = maxDocumentBytes
+    }
+
+    /// Content security policy for the app page (R19). Sent as a header; each page's HTML repeats
+    /// it in a meta tag, and the browser enforces both.
+    public var contentSecurityPolicy: String {
+        [
+            "default-src 'none'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src viewer://resource data:",
+            "font-src 'self'",
+            (["connect-src viewer://document viewer://app"] + connectSources).joined(separator: " "),
+            "base-uri 'none'",
+            "form-action 'none'",
+            "frame-ancestors 'none'",
+        ].joined(separator: "; ")
     }
 }
 
@@ -29,19 +52,6 @@ public struct WebDocumentContent: Sendable {
 @MainActor
 final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
     nonisolated static let scheme = "viewer"
-
-    /// Content security policy for the app pages (R19). Sent as a header and repeated in the HTML.
-    nonisolated static let contentSecurityPolicy = [
-        "default-src 'none'",
-        "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",
-        "img-src viewer://resource data:",
-        "font-src 'self'",
-        "connect-src viewer://document viewer://app",
-        "base-uri 'none'",
-        "form-action 'none'",
-        "frame-ancestors 'none'",
-    ].joined(separator: "; ")
 
     let assetsRoot: URL
     var content: WebDocumentContent
@@ -97,16 +107,18 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
             else { return status(404, url: url) }
             var headers = ["Content-Type": mimeType(for: file)]
             if file.pathExtension == "html" {
-                headers["Content-Security-Policy"] = contentSecurityPolicy
+                headers["Content-Security-Policy"] = content.contentSecurityPolicy
             }
             return ok(url: url, data: data, headers: headers)
 
         case "document":
-            guard let data = try? Data(contentsOf: content.fileURL) else {
-                return status(404, url: url)
+            let data: Data
+            switch readRegularFile(content.fileURL, maxBytes: content.maxDocumentBytes) {
+            case .success(let read): data = read
+            case .failure(.tooLarge): return status(413, url: url)
+            case .failure: return status(404, url: url)
             }
-            let text = TextDecoding.decode(data)
-            return ok(url: url, data: Data(text.utf8), headers: [
+            return ok(url: url, data: TextDecoding.utf8Data(data), headers: [
                 "Content-Type": "text/plain; charset=utf-8",
                 "Access-Control-Allow-Origin": "*",
             ])
@@ -121,6 +133,22 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
         default:
             return status(404, url: url)
         }
+    }
+
+    enum ReadError: Error { case unreadable, notRegularFile, tooLarge }
+
+    /// Reads a file only if it is a regular file below `maxBytes`. Opening without blocking and
+    /// checking the open descriptor keeps FIFOs, devices and huge files from hanging the app.
+    nonisolated static func readRegularFile(_ url: URL, maxBytes: Int) -> Result<Data, ReadError> {
+        let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return .failure(.unreadable) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0 else { return .failure(.unreadable) }
+        guard (info.st_mode & S_IFMT) == S_IFREG else { return .failure(.notRegularFile) }
+        guard info.st_size <= maxBytes else { return .failure(.tooLarge) }
+        guard let data = try? handle.readToEnd() else { return .success(Data()) }
+        return data.count <= maxBytes ? .success(data) : .failure(.tooLarge)
     }
 
     nonisolated static func mimeType(for file: URL) -> String {

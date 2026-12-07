@@ -33,7 +33,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
             self.renderer = renderer
             let watcher = FileWatcher(
                 currentURL: { [weak document] in document?.fileURL },
-                onChange: { [weak renderer] in renderer?.reload() }
+                onChange: { [weak renderer, weak document] in
+                    if let url = document?.fileURL { renderer?.reload(fileURL: url) }
+                }
             )
             watcher.start()
             self.watcher = watcher

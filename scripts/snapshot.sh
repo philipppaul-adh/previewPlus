@@ -3,7 +3,7 @@
 #   scripts/snapshot.sh [files...]   (default: every file in corpus/)  -> build/snapshots/
 set -euo pipefail
 cd "$(dirname "$0")/.."
-(cd web && npm run --silent build)
+(cd web && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } && npm run --silent build)
 swift build --product pp-snapshot
 BIN="$(swift build --show-bin-path)/pp-snapshot"
 OUT=build/snapshots

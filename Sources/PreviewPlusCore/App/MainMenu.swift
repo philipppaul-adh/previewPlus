@@ -33,15 +33,20 @@ enum MainMenu {
         // File
         let file = submenu(main, title: "File")
         file.addItem(withTitle: "Open…", action: #selector(NSDocumentController.openDocument(_:)), keyEquivalent: "o")
-        let recent = NSMenu(title: "Open Recent")
-        recent.delegate = appDelegate.recentMenuDelegate
-        file.addItem(withTitle: "Open Recent", action: nil, keyEquivalent: "").submenu = recent
+        // AppKit inserts File > Open Recent by itself in document-based apps.
         file.addItem(.separator())
         file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
 
         // Edit
         let edit = submenu(main, title: "Edit")
+        // Undo, Cut, Paste and Delete only apply to the find field; the document stays read-only.
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Delete", action: #selector(NSText.delete(_:)), keyEquivalent: "")
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.addItem(.separator())
         let find = NSMenu(title: "Find")
@@ -83,39 +88,5 @@ enum MainMenu {
         let menu = NSMenu(title: title)
         parent.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
         return menu
-    }
-}
-
-/// Fills File > Open Recent from the document controller's list each time it opens, using only
-/// public API.
-@MainActor
-final class RecentDocumentsMenuDelegate: NSObject, NSMenuDelegate {
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        let urls = NSDocumentController.shared.recentDocumentURLs
-        for url in urls {
-            let item = menu.addItem(withTitle: url.lastPathComponent, action: #selector(openRecent(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = url
-            item.toolTip = url.path
-            let icon = NSWorkspace.shared.icon(forFile: url.path)
-            icon.size = NSSize(width: 16, height: 16)
-            item.image = icon
-        }
-        if !urls.isEmpty { menu.addItem(.separator()) }
-        let clear = menu.addItem(withTitle: "Clear Menu", action: #selector(clearRecent(_:)), keyEquivalent: "")
-        clear.target = self
-        clear.isEnabled = !urls.isEmpty
-    }
-
-    @objc private func openRecent(_ sender: NSMenuItem) {
-        guard let url = sender.representedObject as? URL else { return }
-        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
-            if let error { NSApp.presentError(error) }
-        }
-    }
-
-    @objc private func clearRecent(_ sender: Any?) {
-        NSDocumentController.shared.clearRecentDocuments(sender)
     }
 }

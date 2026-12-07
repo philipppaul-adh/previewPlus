@@ -3,10 +3,12 @@ import WebKit
 
 public enum WebDocumentError: LocalizedError {
     case assetsMissing
+    case networkGuardUnavailable
 
     public var errorDescription: String? {
         switch self {
         case .assetsMissing: return "The app's web assets are missing. Reinstall previewPlus."
+        case .networkGuardUnavailable: return "The document was not shown because the network guard could not be set up."
         }
     }
 }
@@ -17,10 +19,16 @@ public enum WebDocumentError: LocalizedError {
 public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
     public let webView: WKWebView
     private let findBar = FindBar()
+
+    /// Whether the find bar is showing. Used by pp-check.
+    public var isFindBarVisible: Bool { !findBar.isHidden }
     private let schemeHandler: ViewerSchemeHandler
     private let entryURL: URL
-    private let documentURL: URL
+    private var documentURL: URL
     private var navigationProxy: NavigationProxy?
+    private let failureLabel = NSTextField(wrappingLabelWithString: "")
+    private var hasRendered = false
+    private var recentCrashes: [Date] = []
 
     /// Called each time the page reports a finished render. Used by the snapshot and benchmark tools.
     public var onRendered: (() -> Void)?
@@ -42,6 +50,7 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = false
         webView.allowsMagnification = false
+        webView.allowsLinkPreview = false  // force-click previews would load links outside our policy
         webView.isHidden = true  // shown once the first render is done, to avoid a white flash
         webView.pageZoom = Self.storedZoom
 
@@ -57,7 +66,9 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
 
         NetworkBlocker.ruleList { [weak self] list in
             guard let self else { return }
-            if let list { self.webView.configuration.userContentController.add(list) }
+            // Fail closed: without the rule list, show nothing rather than risk a network load.
+            guard let list else { return self.showFailure(WebDocumentError.networkGuardUnavailable.localizedDescription) }
+            self.webView.configuration.userContentController.add(list)
             self.webView.load(URLRequest(url: self.entryURL))
         }
     }
@@ -69,6 +80,17 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         findBar.isHidden = true
         findBar.onSearch = { [weak self] query, backwards in self?.find(query, backwards: backwards) }
         findBar.onClose = { [weak self] in self?.hideFind() }
+
+        failureLabel.alignment = .center
+        failureLabel.textColor = .secondaryLabelColor
+        failureLabel.isHidden = true
+        failureLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(failureLabel)
+        NSLayoutConstraint.activate([
+            failureLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            failureLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            failureLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -40),
+        ])
 
         let stack = NSStackView(views: [findBar, webView])
         stack.orientation = .vertical
@@ -92,9 +114,17 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
     }
 
-    /// Re-reads the file and re-renders it, keeping the scroll position (R6).
-    public func reloadDocument() {
+    /// Re-reads the file, now at `fileURL`, and re-renders it, keeping the scroll position (R6).
+    public func reloadDocument(fileURL: URL) {
+        documentURL = fileURL
+        schemeHandler.content.fileURL = fileURL
         webView.evaluateJavaScript("window.previewPlus && window.previewPlus.reload()")
+    }
+
+    private func showFailure(_ message: String) {
+        webView.isHidden = true
+        failureLabel.stringValue = message
+        failureLabel.isHidden = false
     }
 
     // MARK: - Messages from the page
@@ -104,6 +134,13 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         switch type {
         case "rendered":
             webView.isHidden = false
+            if !hasRendered {
+                hasRendered = true
+                // Give the document keyboard focus so scrolling, Copy, Find and Zoom work at once.
+                if let window, window.firstResponder == nil || window.firstResponder === window {
+                    window.makeFirstResponder(webView)
+                }
+            }
             onRendered?()
         case "openLink":
             if let href = message["href"] as? String {
@@ -125,7 +162,13 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         LinkRouter.open(LinkRouter.destination(forHref: url.absoluteString, documentURL: documentURL))
     }
 
+    /// Reloads after a WebContent crash, but gives up if the document keeps crashing it.
     fileprivate func contentProcessTerminated() {
+        let now = Date()
+        recentCrashes = recentCrashes.filter { now.timeIntervalSince($0) < 30 } + [now]
+        guard recentCrashes.count <= 2 else {
+            return showFailure("This document could not be shown: the web view stopped repeatedly.")
+        }
         webView.load(URLRequest(url: entryURL))
     }
 

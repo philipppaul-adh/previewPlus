@@ -38,3 +38,13 @@ html, body {
   font-size: var(--pp-font-size);
   line-height: var(--pp-line-height);
 }
+
+#pp-error {
+  margin: var(--pp-space);
+  padding: calc(var(--pp-space) / 2) var(--pp-space);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  background: var(--pp-surface);
+  color: var(--pp-fg-muted);
+}
+#pp-error[hidden] { display: none; }

@@ -85,7 +85,7 @@ func makeTempDir() throws -> URL {
 
     @Test func picksMarkdownByExtension() throws {
         let dir = try makeTempDir()
-        for ext in ["md", "markdown"] {
+        for ext in ["md", "markdown", "mdown", "mkd", "mkdn", "MD"] {
             let file = dir.appendingPathComponent("a.\(ext)")
             try Data("# a".utf8).write(to: file)
             #expect(RendererRegistry.rendererType(forFile: file) == MarkdownRenderer.self, "extension \(ext)")

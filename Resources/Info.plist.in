@@ -15,7 +15,6 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSSupportsAutomaticTermination</key><true/>
   <key>NSSupportsSuddenTermination</key><true/>
 
   <!-- One entry per format (docs/intend.md §8). All formats share the read-only document class. -->
@@ -28,6 +27,20 @@
       <key>NSDocumentClass</key><string>PPViewerDocument</string>
       <key>LSItemContentTypes</key>
       <array><string>net.daringfireball.markdown</string></array>
+    </dict>
+    <!-- The system's own Markdown type may not list these extensions, and an imported declaration
+         never overrides a system one, so claim them by extension as well (R1). -->
+    <dict>
+      <key>CFBundleTypeName</key><string>Markdown (other extensions)</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Default</string>
+      <key>NSDocumentClass</key><string>PPViewerDocument</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>mdown</string>
+        <string>mkd</string>
+        <string>mkdn</string>
+      </array>
     </dict>
   </array>
 

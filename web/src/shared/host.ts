@@ -11,49 +11,87 @@ declare global {
   }
 }
 
+export type Renderer = {
+  /** Slow work that does not touch the page yet, such as parsing. */
+  prepare(source: string): Promise<unknown> | unknown;
+  /** Swaps the prepared result into the page. Must be synchronous so the scroll position holds. */
+  commit(prepared: unknown): void;
+};
+
 function post(message: Record<string, unknown>): void {
   window.webkit?.messageHandlers?.previewPlus?.postMessage(message);
 }
 
 async function fetchDocument(): Promise<string> {
   const response = await fetch('viewer://document', { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Could not read the file (${response.status})`);
+  if (response.status === 413) throw new Error('This file is too large to show.');
+  if (!response.ok) throw new Error(`The file could not be read (${response.status}).`);
   return response.text();
 }
 
-/** Runs `render` now and again on every reload, keeping the scroll position (R6). */
-function start(render: () => Promise<void>): void {
-  let running: Promise<void> = Promise.resolve();
+/**
+ * Renders now and again on every reload (R6). Reloads that arrive while one runs are merged into
+ * a single follow-up run. The scroll position is read right before the swap, so scrolling during
+ * a slow reload is kept.
+ */
+function start(renderer: Renderer): void {
+  let running: Promise<void> | null = null;
+  let again = false;
 
   async function run(isReload: boolean): Promise<void> {
-    const scrolling = document.scrollingElement ?? document.documentElement;
-    const top = scrolling.scrollTop;
-    const atBottom = isReload && top > 0 && top + innerHeight >= scrolling.scrollHeight - 2;
     try {
-      await render();
+      const prepared = await renderer.prepare(await fetchDocument());
+      const scrolling = document.scrollingElement ?? document.documentElement;
+      const top = scrolling.scrollTop;
+      const atBottom = isReload && top > 0 && top + innerHeight >= scrolling.scrollHeight - 2;
+      renderer.commit(prepared);
+      hideError();
+      if (isReload) scrolling.scrollTop = atBottom ? scrolling.scrollHeight : top;
     } catch (error) {
       showError(error);
-    }
-    if (isReload) {
-      scrolling.scrollTop = atBottom ? scrolling.scrollHeight : top;
     }
     post({ type: 'rendered' });
   }
 
-  window.previewPlus = {
-    reload() {
-      running = running.then(() => run(true));
+  function schedule(isReload: boolean): Promise<void> {
+    if (running) {
+      again = true;
       return running;
-    },
-  };
-  running = run(false);
+    }
+    running = run(isReload).finally(() => {
+      running = null;
+      if (again) {
+        again = false;
+        void schedule(true);
+      }
+    });
+    return running;
+  }
+
+  window.previewPlus = { reload: () => schedule(true) };
+  void schedule(false);
+}
+
+function errorBox(): HTMLElement {
+  let box = document.getElementById('pp-error');
+  if (!box) {
+    box = document.createElement('p');
+    box.id = 'pp-error';
+    box.setAttribute('role', 'alert');
+    document.body.prepend(box);
+  }
+  return box;
 }
 
 function showError(error: unknown): void {
-  const box = document.createElement('p');
-  box.className = 'pp-error';
+  const box = errorBox();
   box.textContent = error instanceof Error ? error.message : String(error);
-  document.body.replaceChildren(box);
+  box.hidden = false;
+}
+
+function hideError(): void {
+  const box = document.getElementById('pp-error');
+  if (box) box.hidden = true;
 }
 
 export const host = { post, fetchDocument, start };

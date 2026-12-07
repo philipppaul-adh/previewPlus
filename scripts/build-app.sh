@@ -7,7 +7,8 @@ source config/app.env
 CONFIG="${1:-release}"
 
 echo "==> web assets"
-(cd web && { [ -d node_modules ] || npm ci; } && npm run --silent build)
+# Reinstall when the lockfile is newer than the last install.
+(cd web && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } && npm run --silent build)
 
 echo "==> swift ($CONFIG)"
 swift build -c "$CONFIG" --product previewPlus

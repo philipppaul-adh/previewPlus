@@ -8,6 +8,9 @@ import UniformTypeIdentifiers
 public protocol DocumentRenderer: AnyObject {
     /// Content types this renderer handles. Subtypes match too.
     nonisolated static var contentTypes: [UTType] { get }
+    /// File extensions (lowercase, no dot) this renderer handles even when the system maps them
+    /// to no known type, such as `mkd`.
+    nonisolated static var fileExtensions: [String] { get }
     /// Human-readable format name, used in menus such as "Make Default App for Markdown".
     nonisolated static var formatName: String { get }
 
@@ -16,8 +19,9 @@ public protocol DocumentRenderer: AnyObject {
     /// Builds the view for a file. Called once per window.
     func makeView(for fileURL: URL) throws -> NSView
 
-    /// Called by the file watcher when the file changed on disk.
-    func reload()
+    /// Called by the file watcher when the file changed on disk. `fileURL` is the file's current
+    /// location, which differs from the one given to `makeView` if the user moved or renamed it.
+    func reload(fileURL: URL)
 }
 
 public enum RendererRegistry {
@@ -40,6 +44,10 @@ public enum RendererRegistry {
            let renderer = rendererType(for: type) {
             return renderer
         }
-        return UTType(filenameExtension: url.pathExtension).flatMap(rendererType(for:))
+        if let renderer = UTType(filenameExtension: url.pathExtension).flatMap(rendererType(for:)) {
+            return renderer
+        }
+        let ext = url.pathExtension.lowercased()
+        return all.first { $0.fileExtensions.contains(ext) }
     }
 }
