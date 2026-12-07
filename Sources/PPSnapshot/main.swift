@@ -100,7 +100,9 @@ final class Snapshotter {
             let ms = Int(Date().timeIntervalSince(self.started) * 1000)
             print("\(appearance): rendered in \(ms) ms")
             self.whenSettled(webDocument.webView, appearance: appearance) {
-                self.capture(webDocument.webView, window: window, appearance: appearance)
+                self.loadImages(webDocument.webView) {
+                    self.capture(webDocument.webView, window: window, appearance: appearance)
+                }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
@@ -127,6 +129,24 @@ final class Snapshotter {
                     }
                 }
             }
+        }
+    }
+
+    /// Images load lazily, so those below the first screen have no height yet. Load them all
+    /// before measuring, or the capture would cut off the end of the page.
+    func loadImages(_ webView: WKWebView, then: @escaping @MainActor () -> Void) {
+        let script = """
+        await Promise.all([...document.images].map((image) => {
+            image.loading = 'eager';
+            return image.complete ? null : new Promise((done) => {
+                image.addEventListener('load', done, { once: true });
+                image.addEventListener('error', done, { once: true });
+                setTimeout(done, 2000);
+            });
+        }));
+        """
+        webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { _ in
+            MainActor.assumeIsolated { then() }
         }
     }
 

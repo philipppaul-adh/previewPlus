@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240">
+  <title>Hills under an evening sun</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2a6b"/>
+      <stop offset="1" stop-color="#a882ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="240" fill="url(#sky)"/>
+  <circle cx="470" cy="120" r="46" fill="#ffd27a"/>
+  <path d="M0 170 Q120 110 250 160 T520 150 T640 140 V240 H0 Z" fill="#6a43d9"/>
+  <path d="M0 200 Q160 150 330 195 T640 185 V240 H0 Z" fill="#2e1f57"/>
+</svg>
