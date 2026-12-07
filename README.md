@@ -10,13 +10,18 @@ A fast, read-only Markdown viewer for macOS. Spec: [docs/intend.md](docs/intend.
 ## Build, test, run
 
 ```sh
-scripts/build-app.sh            # -> build/previewPlus.app (ad-hoc signed)
+scripts/build-app.sh            # -> build/app.noindex/previewPlus.app (ad-hoc signed)
+scripts/install.sh [--build]    # copies it to ~/Applications and registers it
 scripts/test.sh                 # Swift unit tests, web unit tests, pp-check end-to-end checks, type check
 scripts/snapshot.sh [files…]    # renders corpus/ to build/snapshots/*.{light,dark}.png
-open -a build/previewPlus.app corpus/readme.md
+open -a previewPlus corpus/readme.md   # after install.sh
 ```
 
 App name, bundle id and version live in `config/app.env`.
+
+`install.sh` does not change which app opens Markdown files; use the app's menu (previewPlus >
+Make previewPlus the Default for Markdown…). The build sits in a `.noindex` folder so Spotlight
+does not register it as a second copy next to the installed one.
 
 ## Layout
 

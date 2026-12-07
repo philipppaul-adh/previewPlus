@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds previewPlus.app from the command line, without Xcode.
-#   scripts/build-app.sh [release|debug]     -> build/<APP_NAME>.app
+#   scripts/build-app.sh [release|debug]     -> build/app.noindex/<APP_NAME>.app
+# The .noindex folder keeps Spotlight from finding the build, which would register it with Launch
+# Services next to the installed copy (scripts/install.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source config/app.env
@@ -15,7 +17,7 @@ swift build -c "$CONFIG" --product previewPlus
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
 echo "==> bundle"
-APP="build/$APP_NAME.app"
+APP="build/app.noindex/$APP_NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/previewPlus" "$APP/Contents/MacOS/$APP_NAME"
