@@ -62,8 +62,9 @@ permissive licence equivalent to MIT; accepted as a deviation.
 `diagrams.ts` sets Mermaid's classic dagre layout (MIT) as the default instead. A diagram that
 asks for `layout: elk` itself shows an error and its source.
 
-To regenerate this list, bundle with esbuild's `metafile: true` and read the `node_modules`
-packages from its inputs.
+To regenerate this list, read the packages at the top of `web/dist/THIRD_PARTY_LICENSES.txt`:
+`web/scripts/build.mjs` writes it from esbuild's metafile, with each bundled package's licence
+and notice files, and the app ships it (the bundles drop license comments).
 
 markdown-it also depends on argparse (PSF-2.0) for its command-line tool. The bundle does not
 include it; `scripts/test.sh` does not check this, so re-check after upgrading markdown-it.

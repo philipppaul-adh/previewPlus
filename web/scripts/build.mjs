@@ -1,6 +1,6 @@
 // Bundles the web assets into dist/ for the app bundle (offline, D6).
 import { build } from 'esbuild';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -25,7 +25,7 @@ const withoutElk = {
   },
 };
 
-await build({
+const viewer = await build({
   absWorkingDir: root,
   plugins: [withoutElk],
   entryPoints: { 'markdown/viewer': 'src/markdown/main.ts' },
@@ -37,13 +37,14 @@ await build({
   target: 'safari17',
   minify: !watch,
   sourcemap: watch ? 'inline' : false,
-  legalComments: 'none',
+  legalComments: 'none', // the licences go into THIRD_PARTY_LICENSES.txt instead
+  metafile: true,
   logLevel: 'warning',
 });
 
 // Quick Look extension: one classic script for JavaScriptCore (no modules, no lazy chunks) and
 // one stylesheet. scripts/build-app.sh moves dist/quicklook into the extension's Resources.
-await build({
+const quickLook = await build({
   absWorkingDir: root,
   entryPoints: { 'quicklook/render': 'src/quicklook/render-ql.ts' },
   outdir: 'dist',
@@ -51,7 +52,8 @@ await build({
   format: 'iife',
   target: 'safari17',
   minify: !watch,
-  legalComments: 'none',
+  legalComments: 'none', // the licences go into THIRD_PARTY_LICENSES.txt instead
+  metafile: true,
   logLevel: 'warning',
 });
 await writeFile(path.join(dist, 'quicklook/preview.css'), (await Promise.all(
@@ -67,4 +69,42 @@ for (const [from, to] of [
   await mkdir(path.dirname(path.join(dist, to)), { recursive: true });
   await cp(path.join(root, from), path.join(dist, to));
 }
+await writeFile(path.join(dist, 'THIRD_PARTY_LICENSES.txt'),
+  await thirdPartyLicenses([viewer.metafile, quickLook.metafile]));
+
+/**
+ * The licence texts of every npm package whose code went into a bundle. MIT, BSD, ISC and Apache
+ * 2.0 all ask that copies keep the copyright notice and licence; the bundles drop their comments,
+ * so the app ships this file. A package without a licence file stops the build.
+ */
+async function thirdPartyLicenses(metafiles) {
+  const packages = new Set();
+  for (const metafile of metafiles) {
+    for (const input of Object.keys(metafile.inputs)) {
+      const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
+      if (match) packages.add(match[1]);
+    }
+  }
+  const sections = [];
+  const missing = [];
+  for (const dir of [...packages].sort()) {
+    const info = JSON.parse(await readFile(path.join(root, dir, 'package.json'), 'utf8'));
+    const files = (await readdir(path.join(root, dir)))
+      .filter((name) => /^(licen[sc]e|copying|notice)(\b|[._-]|$)/i.test(name)).sort();
+    if (!files.some((name) => !/^notice/i.test(name))) missing.push(`${info.name}@${info.version}`);
+    const texts = await Promise.all(files.map((name) => readFile(path.join(root, dir, name), 'utf8')));
+    const license = typeof info.license === 'string' ? info.license : info.license?.type ?? 'not declared; see the licence file';
+    sections.push(`${info.name} ${info.version} (${license})\n${'-'.repeat(72)}\n\n${texts.map((t) => t.trim()).join('\n\n')}\n`);
+  }
+  if (missing.length > 0) {
+    throw new Error(`no licence file in: ${missing.join(', ')}. Add its licence text to web/scripts/build.mjs.`);
+  }
+  return `previewPlus includes the following third-party software. Each is listed with its version,
+its licence, and the licence and notice files its package ships.
+
+${'='.repeat(72)}
+
+${sections.join(`\n${'='.repeat(72)}\n\n`)}`;
+}
+
 console.log('web assets built in', path.relative(process.cwd(), dist) || 'dist');

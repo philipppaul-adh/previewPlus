@@ -228,3 +228,10 @@ three test hooks: `ViewerWebView.onRequest` (every `viewer:` request), `isNetwor
   of code, with output 4x the size; highlight.js needed 8 to 10 ms. Shiki's colours come as
   inline styles from its own themes; highlight.js gives classes, which `markdown.css` maps to
   the theme variables (R17).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The app bundles npm packages under MIT, BSD, ISC and Apache 2.0
+licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md). The web build collects their licence texts
+into `THIRD_PARTY_LICENSES.txt`, which `build-app.sh` puts in the app's and the Quick Look
+extension's Resources; the build stops if a bundled package ships no licence file.

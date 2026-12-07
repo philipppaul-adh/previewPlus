@@ -29,6 +29,12 @@ APPEX="$APP/Contents/PlugIns/$QL_NAME.appex"
 mkdir -p "$APPEX/Contents/MacOS"
 cp "$BIN_DIR/$QL_NAME" "$APPEX/Contents/MacOS/$QL_NAME"
 mv "$APP/Contents/Resources/web/quicklook" "$APPEX/Contents/Resources"
+# Licences: previewPlus's own, and those of the npm packages in the bundles (MIT, BSD, ISC and
+# Apache 2.0 ask that copies keep them). The extension bundles some of the same packages.
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+mv "$APP/Contents/Resources/web/THIRD_PARTY_LICENSES.txt" "$APP/Contents/Resources/"
+cp LICENSE "$APPEX/Contents/Resources/LICENSE.txt"
+cp "$APP/Contents/Resources/THIRD_PARTY_LICENSES.txt" "$APPEX/Contents/Resources/"
 # App icon: every size iconutil wants, scaled from the 1024 px master.
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
