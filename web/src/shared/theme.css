@@ -1,28 +1,35 @@
 /* The one set of theme variables (R17). Every renderer's CSS uses these and nothing else for
-   colours, fonts and spacing. Follows the system appearance and switches live (R14). */
+   colours, fonts and spacing. Follows the system appearance and switches live (R14).
+   Look: calm greys with a purple accent, in the direction of Obsidian's default theme. */
 :root {
   color-scheme: light dark;
 
-  --pp-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --pp-font-body: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --pp-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --pp-font-size: 16px;
-  --pp-font-size-code: 85%;
-  --pp-line-height: 1.6;
+  --pp-font-size-code: 0.875em;
+  --pp-font-size-small: 0.8125rem;
+  --pp-line-height: 1.55;
   --pp-line-height-tight: 1.25;
   --pp-measure: 60em;       /* max text width, 960 px at 16 px; wider than R15 by owner's choice */
   --pp-space: 16px;
-  --pp-radius: 6px;
+  --pp-radius: 4px;
+  --pp-radius-large: 8px;
   --pp-sidebar-width: 270px;
 
   --pp-bg: #ffffff;
-  --pp-fg: #1f2328;
-  --pp-fg-muted: #59636e;
-  --pp-border: #d1d9e0;
-  --pp-border-muted: #d1d9e0b3;
-  --pp-surface: #f6f8fa;
-  --pp-surface-code: #818b981f;
-  --pp-link: #0969da;
-  --pp-accent: #0969da;
+  --pp-bg-secondary: #f6f6f6;      /* sidebar, properties, code blocks */
+  --pp-fg: #222222;
+  --pp-fg-muted: #5c5c5c;
+  --pp-fg-faint: #ababab;
+  --pp-border: #e0e0e0;
+  --pp-border-muted: #ebebeb;
+  --pp-surface: #f6f6f6;
+  --pp-surface-code: #f0f0f0;      /* inline code */
+  --pp-hover: #00000010;
+  --pp-accent: #7458e8;
+  --pp-accent-soft: #7458e826;     /* selection, active entries */
+  --pp-link: var(--pp-accent);
 }
 
 /* View > Use Full Width: the shell sets this class; content then spans the window. */
@@ -31,14 +38,17 @@ html.pp-full-width { --pp-measure: 100vw; }
 @media (prefers-color-scheme: dark) {
   :root {
     --pp-bg: #1e1e1e;
-    --pp-fg: #e6edf3;
-    --pp-fg-muted: #9198a1;
-    --pp-border: #3d444d;
-    --pp-border-muted: #3d444db3;
+    --pp-bg-secondary: #262626;
+    --pp-fg: #dcddde;
+    --pp-fg-muted: #a3a3a3;
+    --pp-fg-faint: #666666;
+    --pp-border: #3a3a3a;
+    --pp-border-muted: #303030;
     --pp-surface: #262626;
-    --pp-surface-code: #656c7633;
-    --pp-link: #4493f8;
-    --pp-accent: #4493f8;
+    --pp-surface-code: #2c2c2c;
+    --pp-hover: #ffffff12;
+    --pp-accent: #9a8af5;
+    --pp-accent-soft: #9a8af533;
   }
 }
 
@@ -49,14 +59,17 @@ html, body {
   font-family: var(--pp-font-body);
   font-size: var(--pp-font-size);
   line-height: var(--pp-line-height);
+  -webkit-font-smoothing: antialiased;
 }
+
+::selection { background: var(--pp-accent-soft); }
 
 .pp-error {
   margin: var(--pp-space);
   padding: calc(var(--pp-space) / 2) var(--pp-space);
   border: 1px solid var(--pp-border);
-  border-radius: var(--pp-radius);
-  background: var(--pp-surface);
+  border-radius: var(--pp-radius-large);
+  background: var(--pp-bg-secondary);
   color: var(--pp-fg-muted);
 }
 .pp-error[hidden] { display: none; }

@@ -49,9 +49,13 @@ does not register it as a second copy next to the installed one.
 - **`DocumentRenderer.reload(fileURL:)`** instead of `reload()`: the watcher passes the file's
   current location, so a moved or renamed document keeps reloading. The protocol also has
   `fileExtensions` for extensions the system maps to no type (`mkd`).
-- **Own stylesheet instead of github-markdown-css.** That stylesheet carries its own colour
-  palette and would bypass R17's single variable set. `markdown.css` keeps its layout and
-  spacing and takes every colour, font and size from `theme.css`.
+- **Own stylesheet in the direction of Obsidian, not github-markdown-css.** The owner prefers
+  Obsidian's look: calm greys, a purple accent, headings without rules, a quote bar in the
+  accent colour, guide lines for nested lists, arrows after external links and struck-through
+  done tasks. `markdown.css` takes every colour, font and size from `theme.css` (R17).
+- **Front matter as properties.** Simple `key: value` front matter (text, lists, true/false)
+  shows as a Properties table with tags as pills; anything richer falls back to the raw YAML.
+  Both fold.
 - **Wider reading column than R15.** R15 asks for about 70 characters per line; the owner chose
   a wider column with a cap: `--pp-measure: 60em` (960 px at the default size, scales with zoom).
 - **View > Use Full Width** (⇧⌘L) lets content span the window. Wide tables and code blocks

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMarkdown, render } from '../src/markdown/render.ts';
 import { githubSlug, Slugger } from '../src/markdown/heading-anchors.ts';
-import { splitFrontMatter } from '../src/markdown/front-matter.ts';
+import { parseProperties, splitFrontMatter } from '../src/markdown/front-matter.ts';
 import { classifyImage } from '../src/markdown/images.ts';
 
 const md = createMarkdown();
@@ -36,7 +36,8 @@ test('R7: autolinks for URLs, www. and email, not bare domain-like words', () =>
 test('R7: task lists become read-only checkboxes', () => {
   const out = html('- [ ] open\n- [x] done\n- [X] also\n- plain\n');
   assert.match(out, /<ul class="contains-task-list">/);
-  assert.match(out, /<li class="task-list-item"><span class="task-list-item-checkbox" role="checkbox" aria-disabled="true" aria-checked="false"><\/span>open<\/li>/);
+  assert.match(out, /<li class="task-list-item"><span class="task-list-item-checkbox" role="checkbox" aria-disabled="true" aria-checked="false"><\/span><span class="task-text">open<\/span><\/li>/);
+  assert.match(out, /<li class="task-list-item checked"><span class="task-list-item-checkbox"[^>]*aria-checked="true"><\/span><span class="task-text">done<\/span>/);
   assert.equal(out.match(/aria-checked="true"/g)?.length, 2);
   assert.match(out, /<li>plain<\/li>/);
   assert.doesNotMatch(out, /\[x\]/i);
@@ -46,7 +47,7 @@ test('R7: nested and loose task lists', () => {
   const out = html('1. [ ] top\n   - [x] child\n\n2. [ ] loose\n\n   more\n');
   assert.match(out, /<ol class="contains-task-list">/);
   assert.match(out, /<ul class="contains-task-list">/);
-  assert.equal(out.match(/class="task-list-item"/g)?.length, 3);
+  assert.equal(out.match(/class="task-list-item( checked)?"/g)?.length, 3);
 });
 
 test('R7: brackets that are not task markers stay text', () => {
@@ -93,7 +94,7 @@ test('R8: in-document links keep their fragment', () => {
 
 test('R10: front matter is not body text', () => {
   const out = html('---\ntitle: Hello\ntags: [a]\n---\n# Body\n');
-  assert.match(out, /^<details class="front-matter"><summary>Front matter<\/summary><pre><code>title: Hello\ntags: \[a\]<\/code><\/pre><\/details>/);
+  assert.match(out, /^<details class="front-matter" open><summary>Properties<\/summary><table><tbody><tr><td>title<\/td><td>Hello<\/td><\/tr><tr><td>tags<\/td><td><span class="pill">a<\/span><\/td><\/tr><\/tbody><\/table><\/details>/);
   assert.match(out, /<h1 id="body">/);
   assert.doesNotMatch(out, /<hr>/);
   assert.doesNotMatch(out.replace(/<details[\s\S]*?<\/details>/, ''), /title/);
@@ -117,7 +118,28 @@ test('R10: an unclosed --- is a thematic break, not front matter', () => {
 });
 
 test('R10: front matter is escaped', () => {
-  assert.match(html('---\nx: <script>\n---\n'), /x: &lt;script&gt;/);
+  assert.match(html('---\nx: <script>\n---\n'), /<td>&lt;script&gt;<\/td>/);
+  assert.match(html('---\nx: |\n  <b>\n---\n'), /x: \|\n  &lt;b&gt;/);
+});
+
+test('R10: simple front matter becomes properties', () => {
+  assert.deepEqual(parseProperties('title: "Release notes"\ndate: 2026-12-01\ntags: [release, notes]\ndraft: false\nurl: https://x.y/a\ntime: 12:30\naliases:\n  - one\n  - \'two\'\nempty:\n# comment'), [
+    { key: 'title', value: { kind: 'text', text: 'Release notes' } },
+    { key: 'date', value: { kind: 'text', text: '2026-12-01' } },
+    { key: 'tags', value: { kind: 'list', items: ['release', 'notes'] } },
+    { key: 'draft', value: { kind: 'bool', value: false } },
+    { key: 'url', value: { kind: 'text', text: 'https://x.y/a' } },
+    { key: 'time', value: { kind: 'text', text: '12:30' } },
+    { key: 'aliases', value: { kind: 'list', items: ['one', 'two'] } },
+    { key: 'empty', value: { kind: 'empty' } },
+  ]);
+});
+
+test('R10: richer front matter stays raw text', () => {
+  for (const yaml of ['parent:\n  child: x', 'text: |\n  line', 'a:b', 'map: {a: 1}', '- just a list']) {
+    assert.equal(parseProperties(yaml), null, yaml);
+  }
+  assert.match(html('---\nparent:\n  child: x\n---\n'), /<summary>Front matter<\/summary><pre><code>parent:/);
 });
 
 test('R18: raw HTML shows as text', () => {

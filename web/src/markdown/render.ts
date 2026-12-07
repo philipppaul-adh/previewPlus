@@ -2,7 +2,7 @@
 import MarkdownIt from 'markdown-it';
 import type { MarkdownIt as Markdown, StateCore, Token } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
-import { splitFrontMatter } from './front-matter.ts';
+import { parseProperties, splitFrontMatter, type PropertyValue } from './front-matter.ts';
 import { headingAnchors } from './heading-anchors.ts';
 import { taskLists } from './task-lists.ts';
 import { localImages } from './images.ts';
@@ -32,13 +32,30 @@ export type Rendered = { html: string };
 
 export function render(md: Markdown, source: string): Rendered {
   const { frontMatter, body } = splitFrontMatter(source);
-  let html = '';
-  if (frontMatter !== null) {
-    // R10: a subdued, collapsed block, never body text.
-    html += '<details class="front-matter"><summary>Front matter</summary>'
-      + `<pre><code>${md.utils.escapeHtml(frontMatter)}</code></pre></details>\n`;
+  const head = frontMatter === null ? '' : renderFrontMatter(md, frontMatter);
+  return { html: head + md.render(body) };
+}
+
+/** R10: never body text. Simple pairs show as a properties table, anything else as raw text. */
+function renderFrontMatter(md: Markdown, yaml: string): string {
+  const escape = md.utils.escapeHtml;
+  const properties = parseProperties(yaml);
+  if (!properties) {
+    return '<details class="front-matter"><summary>Front matter</summary>'
+      + `<pre><code>${escape(yaml)}</code></pre></details>\n`;
   }
-  return { html: html + md.render(body) };
+  const value = (v: PropertyValue): string => {
+    switch (v.kind) {
+      case 'text': return escape(v.text);
+      case 'list': return v.items.map((item) => `<span class="pill">${escape(item)}</span>`).join('');
+      case 'bool': return `<span class="task-list-item-checkbox" role="checkbox" aria-disabled="true" aria-checked="${v.value}"></span>`;
+      case 'empty': return '<span class="property-empty">Empty</span>';
+    }
+  };
+  const rows = properties
+    .map((p) => `<tr><td>${escape(p.key)}</td><td>${value(p.value)}</td></tr>`)
+    .join('');
+  return `<details class="front-matter" open><summary>Properties</summary><table><tbody>${rows}</tbody></table></details>\n`;
 }
 
 /**
