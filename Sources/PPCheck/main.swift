@@ -57,6 +57,43 @@ final class Checks {
         return text ?? ""
     }
 
+    func js(_ view: ViewerWebView, _ script: String) async -> String {
+        var value: String?
+        view.webView.evaluateJavaScript(script) { result, error in
+            value = result.map { "\($0)" } ?? "error: \(String(describing: error))"
+        }
+        _ = await wait(until: { value != nil })
+        return value ?? ""
+    }
+
+    func markdownChecks() async throws {
+        print("markdown: anchors, raw HTML and appearance")
+        let filler = String(repeating: "Filler paragraph.\n\n", count: 80)
+        let f = try open("# Top\n\n[jump](#11-far-away) <b>not bold</b>\n\n\(filler)## 11. Far away\n\n\(filler)end\n")
+        f.window.appearance = NSAppearance(named: .aqua)
+        _ = await wait(until: { f.renders() >= 1 })
+
+        _ = await js(f.view, "document.querySelector('a[href=\"#11-far-away\"]').click(); 0")
+        try? await Task.sleep(for: .milliseconds(100))
+        let top = Double(await js(f.view, "document.getElementById('11-far-away').getBoundingClientRect().top")) ?? -1
+        let scrolled = Double(await js(f.view, "scrollY")) ?? 0
+        expect(scrolled > 0 && top >= 0 && top < 40, "in-document link scrolls to its heading (top \(Int(top)) px)")
+        expect(await js(f.view, "location.href").hasSuffix("/markdown/index.html"), "the page did not navigate")
+        let boldCount = await js(f.view, "document.querySelectorAll('.markdown-body b').length")
+        let text = await pageText(f.view)
+        expect(boldCount == "0" && text.contains("<b>not bold</b>"), "raw HTML shows as text")
+
+        let light = await js(f.view, "getComputedStyle(document.body).backgroundColor")
+        f.window.appearance = NSAppearance(named: .darkAqua)
+        var dark = light
+        for _ in 0..<50 where dark == light {
+            try? await Task.sleep(for: .milliseconds(100))
+            dark = await js(f.view, "getComputedStyle(document.body).backgroundColor")
+        }
+        expect(light == "rgb(255, 255, 255)" && dark == "rgb(30, 30, 30)", "switches light to dark live (\(light) → \(dark))")
+        f.window.orderOut(nil)
+    }
+
     func run() async {
         do {
             print("render, focus and menu actions")
@@ -75,6 +112,8 @@ final class Checks {
             expect(f.view.webView.pageZoom > 1, "Zoom In enlarges")
             f.view.viewerActualSize(nil)
             f.window.orderOut(nil)
+
+            try await markdownChecks()
 
             print("reload follows a moved file")
             let m = try open("first")

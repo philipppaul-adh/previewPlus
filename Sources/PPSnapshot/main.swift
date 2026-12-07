@@ -2,8 +2,9 @@
 // (docs/intend.md §7.2). Usage:
 //
 //   pp-snapshot <file> --out <dir> [--web-root <dir>] [--width 900] [--max-height 8000]
-//               [--appearance light|dark|both] [--text-out <file>]
+//               [--appearance light|dark|both] [--text-out <file>] [--eval <js>]
 //
+// --eval runs a JavaScript expression after rendering and prints its result.
 // Writes <dir>/<file-name>.light.png and/or .dark.png and prints the render time per appearance.
 import AppKit
 import PreviewPlusCore
@@ -16,6 +17,7 @@ struct Options {
     var maxHeight: CGFloat = 8000
     var appearances: [String] = ["light", "dark"]
     var textOut: URL?
+    var eval: String?
 }
 
 func parseOptions() -> Options {
@@ -35,6 +37,7 @@ func parseOptions() -> Options {
         case "--width": options.width = CGFloat(Double(value()) ?? 900)
         case "--max-height": options.maxHeight = CGFloat(Double(value()) ?? 8000)
         case "--text-out": options.textOut = URL(fileURLWithPath: value())
+        case "--eval": options.eval = value()
         case "--appearance":
             let v = value()
             options.appearances = v == "both" ? ["light", "dark"] : [v]
@@ -106,6 +109,11 @@ final class Snapshotter {
             // Text as the page shows it, for comparing with the source file.
             webView.evaluateJavaScript("document.querySelector('.markdown-body').innerText") { result, _ in
                 try? Data(((result as? String) ?? "").utf8).write(to: textOut)
+            }
+        }
+        if let script = options.eval {
+            webView.evaluateJavaScript(script) { result, error in
+                print("\(appearance): eval = \(result.map { String(describing: $0) } ?? String(describing: error))")
             }
         }
         webView.evaluateJavaScript("document.documentElement.scrollHeight") { [self] result, _ in

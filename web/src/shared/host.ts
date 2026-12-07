@@ -72,15 +72,17 @@ function start(renderer: Renderer): void {
   void schedule(false);
 }
 
+// Held by reference, not by id: a document heading could produce any id.
+let errorElement: HTMLElement | null = null;
+
 function errorBox(): HTMLElement {
-  let box = document.getElementById('pp-error');
-  if (!box) {
-    box = document.createElement('p');
-    box.id = 'pp-error';
-    box.setAttribute('role', 'alert');
-    document.body.prepend(box);
+  if (!errorElement) {
+    errorElement = document.createElement('p');
+    errorElement.className = 'pp-error';
+    errorElement.setAttribute('role', 'alert');
+    document.body.prepend(errorElement);
   }
-  return box;
+  return errorElement;
 }
 
 function showError(error: unknown): void {
@@ -90,8 +92,7 @@ function showError(error: unknown): void {
 }
 
 function hideError(): void {
-  const box = document.getElementById('pp-error');
-  if (box) box.hidden = true;
+  if (errorElement) errorElement.hidden = true;
 }
 
 export const host = { post, fetchDocument, start };

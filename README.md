@@ -11,9 +11,9 @@ A fast, read-only Markdown viewer for macOS. Spec: [docs/intend.md](docs/intend.
 
 ```sh
 scripts/build-app.sh            # -> build/previewPlus.app (ad-hoc signed)
-scripts/test.sh                 # Swift unit tests, pp-check end-to-end checks, web type check
+scripts/test.sh                 # Swift unit tests, web unit tests, pp-check end-to-end checks, type check
 scripts/snapshot.sh [files…]    # renders corpus/ to build/snapshots/*.{light,dark}.png
-open -a build/previewPlus.app corpus/m0-smoke.md
+open -a build/previewPlus.app corpus/readme.md
 ```
 
 App name, bundle id and version live in `config/app.env`.
@@ -27,10 +27,12 @@ App name, bundle id and version live in `config/app.env`.
 | `Sources/PreviewPlusCore/Rendering` | `DocumentRenderer` protocol, registry, one renderer per format |
 | `Sources/PreviewPlusCore/Web` | Shared web infrastructure: locked-down web view, `viewer:` scheme handler, link routing, find, zoom |
 | `Sources/PreviewPlusApp` | Thin app entry point |
-| `Sources/PPSnapshot` | `pp-snapshot` CLI: renders a file to PNG through the real renderer |
-| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload) |
+| `Sources/PPSnapshot` | `pp-snapshot` CLI: renders a file to PNG through the real renderer; `--eval` prints a JS expression's value |
+| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload, anchors, light/dark) |
 | `web/` | TypeScript page scripts and CSS, bundled with esbuild into `web/dist` |
+| `web/src/markdown` | Markdown renderer: markdown-it setup and plugins (`render.ts`), page script, stylesheet |
 | `web/src/shared/theme.css` | The one set of theme variables (R17) |
+| `web/test` | Node tests for Markdown to HTML (`npm test`) |
 | `corpus/` | Test documents |
 
 ## Deviations from the spec's guidance (§6)
@@ -42,3 +44,10 @@ App name, bundle id and version live in `config/app.env`.
 - **`DocumentRenderer.reload(fileURL:)`** instead of `reload()`: the watcher passes the file's
   current location, so a moved or renamed document keeps reloading. The protocol also has
   `fileExtensions` for extensions the system maps to no type (`mkd`).
+- **Own stylesheet instead of github-markdown-css.** That stylesheet carries its own colour
+  palette and would bypass R17's single variable set. `markdown.css` keeps its layout and
+  spacing and takes every colour, font and size from `theme.css`.
+- **Wide tables and code blocks** may grow into the free space right of the reading column
+  before they scroll, so prose keeps about 70 characters per line (R15) without squeezing tables.
+- **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
+  checkboxes until a ticked box is hard to see.

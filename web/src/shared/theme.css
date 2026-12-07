@@ -6,8 +6,10 @@
   --pp-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --pp-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --pp-font-size: 16px;
+  --pp-font-size-code: 85%;
   --pp-line-height: 1.6;
-  --pp-measure: 72ch;
+  --pp-line-height-tight: 1.25;
+  --pp-measure: 32em;       /* R15: about 70 characters of body text per line */
   --pp-space: 16px;
   --pp-radius: 6px;
 
@@ -15,8 +17,11 @@
   --pp-fg: #1f2328;
   --pp-fg-muted: #59636e;
   --pp-border: #d1d9e0;
+  --pp-border-muted: #d1d9e0b3;
   --pp-surface: #f6f8fa;
+  --pp-surface-code: #818b981f;
   --pp-link: #0969da;
+  --pp-accent: #0969da;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -25,8 +30,11 @@
     --pp-fg: #e6edf3;
     --pp-fg-muted: #9198a1;
     --pp-border: #3d444d;
+    --pp-border-muted: #3d444db3;
     --pp-surface: #262626;
+    --pp-surface-code: #656c7633;
     --pp-link: #4493f8;
+    --pp-accent: #4493f8;
   }
 }
 
@@ -39,7 +47,7 @@ html, body {
   line-height: var(--pp-line-height);
 }
 
-#pp-error {
+.pp-error {
   margin: var(--pp-space);
   padding: calc(var(--pp-space) / 2) var(--pp-space);
   border: 1px solid var(--pp-border);
@@ -47,4 +55,4 @@ html, body {
   background: var(--pp-surface);
   color: var(--pp-fg-muted);
 }
-#pp-error[hidden] { display: none; }
+.pp-error[hidden] { display: none; }
