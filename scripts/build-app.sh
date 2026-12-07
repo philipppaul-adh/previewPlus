@@ -14,6 +14,7 @@ echo "==> web assets"
 
 echo "==> swift ($CONFIG)"
 swift build -c "$CONFIG" --product previewPlus
+swift build -c "$CONFIG" --product previewPlusQuickLook
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
 echo "==> bundle"
@@ -22,6 +23,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/previewPlus" "$APP/Contents/MacOS/$APP_NAME"
 cp -R web/dist "$APP/Contents/Resources/web"
+# Quick Look preview extension: its renderer script and stylesheet move out of the app's web folder.
+QL_NAME=previewPlusQuickLook
+APPEX="$APP/Contents/PlugIns/$QL_NAME.appex"
+mkdir -p "$APPEX/Contents/MacOS"
+cp "$BIN_DIR/$QL_NAME" "$APPEX/Contents/MacOS/$QL_NAME"
+mv "$APP/Contents/Resources/web/quicklook" "$APPEX/Contents/Resources"
 # App icon: every size iconutil wants, scaled from the 1024 px master.
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
@@ -36,8 +43,15 @@ sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" \
     -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/Info.plist.in > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" -e "s|@QL_NAME@|$QL_NAME|g" \
+    -e "s|@APP_VERSION@|$APP_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
+    -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/QuickLook-Info.plist.in > "$APPEX/Contents/Info.plist"
+plutil -lint "$APPEX/Contents/Info.plist" >/dev/null
 
 echo "==> sign (ad-hoc)"
+# Inside out, never --deep: the extension keeps its own entitlements (Quick Look loads only
+# sandboxed extensions), then the app seals it.
+codesign --force --sign - --options runtime --entitlements Resources/QuickLook.entitlements "$APPEX"
 codesign --force --sign - --options runtime "$APP"
-codesign --verify --strict "$APP"
+codesign --verify --strict --deep "$APP"
 echo "built $APP"

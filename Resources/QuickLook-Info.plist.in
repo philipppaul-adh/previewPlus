@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Info.plist of the Quick Look preview extension (Contents/PlugIns/@QL_NAME@.appex).
+     scripts/build-app.sh fills in the placeholders from config/app.env. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>@QL_NAME@</string>
+  <key>CFBundleIdentifier</key><string>@BUNDLE_ID@.quicklook</string>
+  <key>CFBundleName</key><string>@QL_NAME@</string>
+  <key>CFBundleDisplayName</key><string>@APP_NAME@ Quick Look</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>@APP_VERSION@</string>
+  <key>CFBundleVersion</key><string>@BUILD_NUMBER@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+  <key>LSMinimumSystemVersion</key><string>@MIN_MACOS@</string>
+  <key>NSExtension</key>
+  <dict>
+    <key>NSExtensionPointIdentifier</key><string>com.apple.quicklook.preview</string>
+    <!-- @objc(PreviewProvider) in Sources/PreviewPlusQuickLook/PreviewProvider.swift -->
+    <key>NSExtensionPrincipalClass</key><string>PreviewProvider</string>
+    <key>NSExtensionAttributes</key>
+    <dict>
+      <!-- Data-based preview (macOS 12+): the extension returns finished HTML. -->
+      <key>QLIsDataBasedPreview</key><true/>
+      <key>QLSupportsSearchableItems</key><false/>
+      <!-- The types the app opens (Info.plist.in). macOS gives .mdown, .mkd and .mkdn dynamic
+           types that do not conform to the Markdown type; these identifiers are fixed encodings
+           of the extension, the same on every Mac where no app declares a type for them. -->
+      <key>QLSupportedContentTypes</key>
+      <array>
+        <string>net.daringfireball.markdown</string>
+        <string>dyn.ah62d4rv4ge8043dts71a</string>
+        <string>dyn.ah62d4rv4ge80445e</string>
+        <string>dyn.ah62d4rv4ge80445er2</string>
+      </array>
+    </dict>
+  </dict>
+</dict>
+</plist>

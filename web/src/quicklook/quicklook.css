@@ -1,0 +1,19 @@
+/* Quick Look preview: the app's theme.css and markdown.css come first; these rules adapt them.
+   The preview runs no script, so the page parts that need it stay hidden. */
+.pp-toc,
+.pp-toc-resizer,
+.pp-view-controls,
+.markdown-body .anchor { display: none !important; }
+
+/* Quick Look windows start small; use less padding at the top. */
+.markdown-body { padding-top: calc(var(--pp-space) * 1.5); }
+
+/* Shown above a huge file's start (QuickLookRenderer.maxSourceBytes). */
+.markdown-body .pp-ql-truncated {
+  padding: calc(var(--pp-space) / 2) var(--pp-space);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-large);
+  background: var(--pp-bg-secondary);
+  color: var(--pp-fg-muted);
+  font-size: var(--pp-font-size-small);
+}

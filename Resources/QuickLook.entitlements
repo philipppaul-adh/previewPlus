@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Quick Look loads only sandboxed preview extensions. The sandbox grants the previewed file;
+     the read-only exception lets the extension read the images next to it (R11). The code reads
+     only image files inside the document's folder tree (ImageAccess.swift, R20). No network
+     entitlement: the extension cannot connect anywhere (R19). allow-jit lets JavaScriptCore
+     compile the renderer under the hardened runtime: 2 to 5 times faster than without. Only the
+     bundled renderer runs as script; the document is data. -->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.app-sandbox</key><true/>
+  <key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+  <array><string>/</string></array>
+  <key>com.apple.security.cs.allow-jit</key><true/>
+</dict>
+</plist>

@@ -66,6 +66,58 @@ uses it. The first render shows the page at once with plain code and colours it 
 (about 100 ms later); colouring does not move text, since code is monospaced. Reloads colour
 before the swap, so the page does not flicker.
 
+## Reading tools
+
+Picked from [docs/feature-ideas.md](docs/feature-ideas.md), which keeps the full list of ideas.
+
+- **Copy on code blocks.** Hovering a code block shows Copy at its top right. A terminal session
+  (`console`, `shell`, `terminal`) copies its commands without prompts or output ("Copy commands");
+  a shell block whose every line starts with `$ ` loses the `$ `. One button serves all blocks.
+- **Copy a heading link.** Clicking the # beside a heading copies `file.md#heading`; Option-click
+  copies a Markdown link, `[Heading](file.md#heading)`. File names are percent-encoded.
+- **Document stats.** The foot of the table of contents shows words, reading time (230 words a
+  minute) and task progress, such as "1,583 words · 7 min · 2 of 5 tasks done"; while text is
+  selected it counts the selection. Sections with tasks show their own count, such as 2/5, which
+  turns the accent colour when all are done. Code, diagrams and front matter are not counted.
+  Stats are worked out after the page shows, so first paint does not wait. Documents without a
+  table of contents (fewer than two headings) show no stats.
+- **Enlarge images and diagrams.** Clicking a picture or a Mermaid diagram shows it alone over the
+  window, fitted to size. Pinch, ⌘-scroll or + and − zoom; dragging pans; double-click switches
+  between fit and actual size; 0 fits; Esc or a click beside it closes. The toolbar copies the
+  image file, a picture of the diagram, or the diagram's SVG. Images inside links open the link.
+  Limit: Mermaid writes flowchart and mind-map labels as HTML inside the SVG. Browsers show them;
+  drawing apps such as Keynote or Inkscape drop them. Copy Image works everywhere.
+
+The page cannot reach the clipboard under the `viewer:` scheme, so it asks the shell
+(`PageClipboard`), which caps text at 32 MB, reads image files again through `ResourcePolicy`
+(R20), and copies a diagram's picture from a snapshot clipped to the view. Image files also go
+on the clipboard as TIFF for apps that take only bitmaps, unless they are SVG or over 100
+megapixels; Markdown link labels escape `*`, `_`, backticks and brackets. Tests and pp-check use
+a private pasteboard, never the user's.
+
+## Quick Look
+
+Space on a Markdown file in Finder (.md, .markdown, .mdown, .mkd, .mkdn) shows it with
+previewPlus's styles, code colours and properties table, in light and dark mode. The extension
+(`Contents/PlugIns/previewPlusQuickLook.appex`) renders in JavaScriptCore with the same
+markdown-it setup (`web/src/quicklook`) and returns finished HTML: no script, a policy that allows
+no script and no network, raw HTML off (R18, R19). Images next to the file are attached if they
+are image files inside the document's folder tree (R11, R20), up to 16 MB each and 64 MB in all;
+others show as placeholders. Mermaid diagrams stay as code. Files over 512 KB show only their
+first 512 KB, with a note; rendering 5 MB in JavaScriptCore took 7.5 s.
+
+Quick Look loads only sandboxed extensions. The extension has a read-only exception for the whole
+disk so it can find images next to a file (QLMarkdown does the same); its code reads only images
+inside the document's folder (`ImageAccess.swift`, which mirrors `ResourcePolicy`). It also has
+`allow-jit`, which makes rendering 2 to 5 times faster under the hardened runtime; only the bundled
+renderer runs as script. It is ad-hoc signed like the app; QLMarkdown shipped that way for years,
+but whether macOS loads it is confirmed only after install.
+
+install.sh registers the app and with it the extension. Check with
+`pluginkit -mv -p com.apple.quicklook.preview | grep previewplus` and System Settings › General ›
+Login Items & Extensions › Quick Look. `qlmanage -p` does not use app extensions: test with Space
+in Finder. If nothing shows, `log show --last 5m --predicate 'process == "pkd"' | grep -i previewplus`.
+
 ## Safety (R18 to R21)
 
 Each guard works on its own and has its own checks, so one bug does not undo the rest:
@@ -104,10 +156,12 @@ three test hooks: `ViewerWebView.onRequest` (every `viewer:` request), `isNetwor
 | `Sources/PreviewPlusCore/Rendering` | `DocumentRenderer` protocol, registry, one renderer per format |
 | `Sources/PreviewPlusCore/Web` | Shared web infrastructure: locked-down web view, `viewer:` scheme handler, link routing, find, zoom |
 | `Sources/PreviewPlusApp` | Thin app entry point |
+| `Sources/PreviewPlusQuickLook`, `Sources/PreviewPlusQuickLookCore` | Quick Look extension: entry point, and the JavaScriptCore renderer with image access rules (tested in `Tests/PreviewPlusQuickLookTests`) |
+| `web/src/quicklook` | The renderer bundle for Quick Look and its extra CSS |
 | `Sources/PPSnapshot` | `pp-snapshot` CLI: renders a file to PNG through the real renderer; `--eval` prints a JS expression's value |
-| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload, anchors, light/dark); `M4Checks.swift` covers highlighting and the hostile corpus |
+| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload, anchors, light/dark); `M4Checks.swift` covers highlighting and the hostile corpus, `ReadingToolsChecks.swift` the reading tools |
 | `web/` | TypeScript page scripts and CSS, bundled with esbuild into `web/dist` |
-| `web/src/markdown` | Markdown renderer: markdown-it setup and plugins (`render.ts`), code highlighting (`highlight.ts`), page script, stylesheet |
+| `web/src/markdown` | Markdown renderer: markdown-it setup and plugins (`render.ts`), code highlighting (`highlight.ts`), page script, stylesheet; reading tools (`code-copy.ts`, `stats.ts`, `lightbox.ts`, `clipboard.ts`) |
 | `web/src/shared/theme.css` | The one set of theme variables (R17) |
 | `web/test` | Node tests for Markdown to HTML (`npm test`) |
 | `corpus/` | Test documents; `code.md` for highlighting, `hostile/` for R18 to R21 |

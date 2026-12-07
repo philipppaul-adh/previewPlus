@@ -12,6 +12,8 @@ let package = Package(
         .executable(name: "previewPlus", targets: ["PreviewPlusApp"]),
         .executable(name: "pp-snapshot", targets: ["PPSnapshot"]),
         .executable(name: "pp-check", targets: ["PPCheck"]),
+        // Quick Look preview extension; scripts/build-app.sh wraps it in Contents/PlugIns/*.appex.
+        .executable(name: "previewPlusQuickLook", targets: ["PreviewPlusQuickLook"]),
     ],
     targets: [
         // Nearly all code lives here.
@@ -33,6 +35,26 @@ let package = Package(
             ])]
         ),
         .testTarget(name: "PreviewPlusCoreTests", dependencies: ["PreviewPlusCore"]),
+        // Quick Look extension: rendering in JavaScriptCore, kept apart from PreviewPlusCore
+        // (AppKit, WebKit) so the extension stays small and uses only extension-safe API.
+        .target(
+            name: "PreviewPlusQuickLookCore",
+            swiftSettings: [.unsafeFlags(["-application-extension"])]
+        ),
+        // The extension binary. Its entry point is NSExtensionMain, as Xcode links app extensions.
+        .executableTarget(
+            name: "PreviewPlusQuickLook",
+            dependencies: ["PreviewPlusQuickLookCore"],
+            swiftSettings: [.unsafeFlags(["-application-extension"])],
+            linkerSettings: [
+                .linkedFramework("QuickLookUI"),
+                .unsafeFlags([
+                    "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain",
+                    "-Xlinker", "-application_extension",
+                ]),
+            ]
+        ),
+        .testTarget(name: "PreviewPlusQuickLookTests", dependencies: ["PreviewPlusQuickLookCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # Command Line Tools need the Swift Testing macro plugin path spelled out.
 PLUGINS="$(dirname "$(xcrun --find swift)")/../lib/swift/host/plugins/testing"
-swift test -Xswiftc -plugin-path -Xswiftc "$PLUGINS"
+# Web assets first: the Quick Look tests render with web/dist/quicklook.
 (cd web && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } && npm run --silent build)
+swift test -Xswiftc -plugin-path -Xswiftc "$PLUGINS"
 # pp-check embeds Info.plist.in through a linker flag, which SwiftPM does not track: relink it.
 PPCHECK="$(swift build --show-bin-path)/pp-check"
 [ ! -e "$PPCHECK" ] || [ Resources/Info.plist.in -ot "$PPCHECK" ] || rm "$PPCHECK"

@@ -1,6 +1,6 @@
 // Bundles the web assets into dist/ for the app bundle (offline, D6).
 import { build } from 'esbuild';
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -40,6 +40,24 @@ await build({
   legalComments: 'none',
   logLevel: 'warning',
 });
+
+// Quick Look extension: one classic script for JavaScriptCore (no modules, no lazy chunks) and
+// one stylesheet. scripts/build-app.sh moves dist/quicklook into the extension's Resources.
+await build({
+  absWorkingDir: root,
+  entryPoints: { 'quicklook/render': 'src/quicklook/render-ql.ts' },
+  outdir: 'dist',
+  bundle: true,
+  format: 'iife',
+  target: 'safari17',
+  minify: !watch,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+await writeFile(path.join(dist, 'quicklook/preview.css'), (await Promise.all(
+  ['src/shared/theme.css', 'src/markdown/markdown.css', 'src/quicklook/quicklook.css']
+    .map((file) => readFile(path.join(root, file), 'utf8')),
+)).join('\n'));
 
 for (const [from, to] of [
   ['src/markdown/index.html', 'markdown/index.html'],
