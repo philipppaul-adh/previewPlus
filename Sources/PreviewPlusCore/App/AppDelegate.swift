@@ -1,0 +1,66 @@
+import AppKit
+
+@MainActor
+public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+    let recentMenuDelegate = RecentDocumentsMenuDelegate()
+
+    public func applicationWillFinishLaunching(_ notification: Notification) {
+        _ = NSDocumentController.shared  // must exist before open-document events arrive
+        NSApp.mainMenu = MainMenu.build(appDelegate: self)
+    }
+
+    /// D7: no windows means no reason to stay in memory.
+    public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    /// Launched (or re-activated) without a file: a viewer has no "Untitled", so show Open instead.
+    public func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    public func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        let controller = NSDocumentController.shared
+        controller.beginOpenPanel { urls in
+            guard let urls, !urls.isEmpty else {
+                if controller.documents.isEmpty { NSApp.terminate(nil) }
+                return
+            }
+            for url in urls {
+                controller.openDocument(withContentsOf: url, display: true) { _, _, error in
+                    if let error { NSApp.presentError(error) }
+                }
+            }
+        }
+        return true
+    }
+
+    public func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+        true
+    }
+
+    @objc func makeDefaultApp(_ sender: NSMenuItem) {
+        guard RendererRegistry.all.indices.contains(sender.tag) else { return }
+        DefaultAppHandler.confirmAndMakeDefault(for: RendererRegistry.all[sender.tag])
+    }
+
+    public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(makeDefaultApp(_:)), RendererRegistry.all.indices.contains(menuItem.tag) {
+            let isDefault = DefaultAppHandler.isDefault(for: RendererRegistry.all[menuItem.tag])
+            menuItem.state = isDefault ? .on : .off
+            return !isDefault
+        }
+        return true
+    }
+}
+
+/// Entry point used by the thin app target.
+@MainActor
+public func runPreviewPlus() -> Never {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.regular)
+    app.run()
+    exit(0)
+}

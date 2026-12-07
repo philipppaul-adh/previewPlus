@@ -1,0 +1,238 @@
+import AppKit
+import WebKit
+
+public enum WebDocumentError: LocalizedError {
+    case assetsMissing
+
+    public var errorDescription: String? {
+        switch self {
+        case .assetsMissing: return "The app's web assets are missing. Reinstall previewPlus."
+        }
+    }
+}
+
+/// A web view locked down for showing one untrusted document, plus find bar and zoom. Shared by
+/// all web-based renderers; it knows nothing about Markdown.
+@MainActor
+public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
+    public let webView: WKWebView
+    private let findBar = FindBar()
+    private let schemeHandler: ViewerSchemeHandler
+    private let entryURL: URL
+    private let documentURL: URL
+    private var navigationProxy: NavigationProxy?
+
+    /// Called each time the page reports a finished render. Used by the snapshot and benchmark tools.
+    public var onRendered: (() -> Void)?
+
+    public init(entryPage: String, content: WebDocumentContent) throws {
+        guard let assetsRoot = WebAssets.rootURL else { throw WebDocumentError.assetsMissing }
+        schemeHandler = ViewerSchemeHandler(assetsRoot: assetsRoot, content: content)
+        entryURL = URL(string: "\(ViewerSchemeHandler.scheme)://app/\(entryPage)")!
+        documentURL = content.fileURL
+
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.setURLSchemeHandler(schemeHandler, forURLScheme: ViewerSchemeHandler.scheme)
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        configuration.preferences.isFraudulentWebsiteWarningEnabled = false  // would query a server
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true  // our bundled script only (CSP)
+        configuration.suppressesIncrementalRendering = true
+
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.allowsBackForwardNavigationGestures = false
+        webView.allowsMagnification = false
+        webView.isHidden = true  // shown once the first render is done, to avoid a white flash
+        webView.pageZoom = Self.storedZoom
+
+        super.init(frame: NSRect(x: 0, y: 0, width: 900, height: 1000))
+
+        let proxy = NavigationProxy(owner: self)
+        navigationProxy = proxy
+        webView.navigationDelegate = proxy
+        webView.uiDelegate = proxy
+        configuration.userContentController.add(proxy, name: "previewPlus")
+
+        layoutViews()
+
+        NetworkBlocker.ruleList { [weak self] list in
+            guard let self else { return }
+            if let list { self.webView.configuration.userContentController.add(list) }
+            self.webView.load(URLRequest(url: self.entryURL))
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    private func layoutViews() {
+        wantsLayer = true
+        findBar.isHidden = true
+        findBar.onSearch = { [weak self] query, backwards in self?.find(query, backwards: backwards) }
+        findBar.onClose = { [weak self] in self?.hideFind() }
+
+        let stack = NSStackView(views: [findBar, webView])
+        stack.orientation = .vertical
+        stack.spacing = 0
+        stack.alignment = .leading
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            findBar.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            webView.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+    }
+
+    public override var wantsUpdateLayer: Bool { true }
+
+    public override func updateLayer() {
+        layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
+    }
+
+    /// Re-reads the file and re-renders it, keeping the scroll position (R6).
+    public func reloadDocument() {
+        webView.evaluateJavaScript("window.previewPlus && window.previewPlus.reload()")
+    }
+
+    // MARK: - Messages from the page
+
+    fileprivate func handleMessage(_ body: Any) {
+        guard let message = body as? [String: Any], let type = message["type"] as? String else { return }
+        switch type {
+        case "rendered":
+            webView.isHidden = false
+            onRendered?()
+        case "openLink":
+            if let href = message["href"] as? String {
+                LinkRouter.open(LinkRouter.destination(forHref: href, documentURL: documentURL))
+            }
+        default:
+            break
+        }
+    }
+
+    fileprivate func allowsNavigation(_ action: WKNavigationAction) -> Bool {
+        guard let url = action.request.url else { return false }
+        let isEntry = url.scheme == ViewerSchemeHandler.scheme && url.host == "app"
+            && url.path == entryURL.path
+        return isEntry && action.targetFrame?.isMainFrame == true && action.navigationType != .linkActivated
+    }
+
+    fileprivate func route(_ url: URL) {
+        LinkRouter.open(LinkRouter.destination(forHref: url.absoluteString, documentURL: documentURL))
+    }
+
+    fileprivate func contentProcessTerminated() {
+        webView.load(URLRequest(url: entryURL))
+    }
+
+    // MARK: - Zoom
+
+    private static let zoomSteps: [CGFloat] = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+    private static let zoomDefaultsKey = "ViewerPageZoom"
+
+    private static var storedZoom: CGFloat {
+        let value = UserDefaults.standard.double(forKey: zoomDefaultsKey)
+        return value > 0 ? value : 1
+    }
+
+    private func setZoom(_ zoom: CGFloat) {
+        webView.pageZoom = zoom
+        UserDefaults.standard.set(Double(zoom), forKey: Self.zoomDefaultsKey)
+    }
+
+    public func viewerZoomIn(_ sender: Any?) {
+        if let next = Self.zoomSteps.first(where: { $0 > webView.pageZoom + 0.001 }) { setZoom(next) }
+    }
+
+    public func viewerZoomOut(_ sender: Any?) {
+        if let next = Self.zoomSteps.last(where: { $0 < webView.pageZoom - 0.001 }) { setZoom(next) }
+    }
+
+    public func viewerActualSize(_ sender: Any?) {
+        setZoom(1)
+    }
+
+    // MARK: - Find
+
+    public func viewerShowFind(_ sender: Any?) {
+        findBar.isHidden = false
+        window?.makeFirstResponder(findBar.searchField)
+        findBar.searchField.selectText(nil)
+    }
+
+    public func viewerFindNext(_ sender: Any?) {
+        guard !findBar.query.isEmpty else { return viewerShowFind(sender) }
+        find(findBar.query, backwards: false)
+    }
+
+    public func viewerFindPrevious(_ sender: Any?) {
+        guard !findBar.query.isEmpty else { return viewerShowFind(sender) }
+        find(findBar.query, backwards: true)
+    }
+
+    private func find(_ query: String, backwards: Bool) {
+        guard !query.isEmpty else { return findBar.showResult(found: true) }
+        let configuration = WKFindConfiguration()
+        configuration.backwards = backwards
+        configuration.caseSensitive = false
+        configuration.wraps = true
+        webView.find(query, configuration: configuration) { [weak self] result in
+            self?.findBar.showResult(found: result.matchFound)
+        }
+    }
+
+    private func hideFind() {
+        findBar.isHidden = true
+        window?.makeFirstResponder(webView)
+    }
+
+    public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(viewerZoomIn(_:)): return webView.pageZoom < Self.zoomSteps.last! - 0.001
+        case #selector(viewerZoomOut(_:)): return webView.pageZoom > Self.zoomSteps.first! + 0.001
+        case #selector(viewerActualSize(_:)): return abs(webView.pageZoom - 1) > 0.001
+        default: return true
+        }
+    }
+}
+
+/// Holds the delegate roles weakly, so the web view's configuration does not retain the view.
+@MainActor
+private final class NavigationProxy: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    weak var owner: ViewerWebView?
+
+    init(owner: ViewerWebView) {
+        self.owner = owner
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        guard let owner else { return decisionHandler(.cancel) }
+        if owner.allowsNavigation(navigationAction) { return decisionHandler(.allow) }
+        decisionHandler(.cancel)
+        if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
+            owner.route(url)
+        }
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
+            owner?.route(url)
+        }
+        return nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        owner?.contentProcessTerminated()
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        owner?.handleMessage(message.body)
+    }
+}

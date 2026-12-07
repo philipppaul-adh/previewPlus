@@ -1,0 +1,40 @@
+/* The one set of theme variables (R17). Every renderer's CSS uses these and nothing else for
+   colours, fonts and spacing. Follows the system appearance and switches live (R14). */
+:root {
+  color-scheme: light dark;
+
+  --pp-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --pp-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --pp-font-size: 16px;
+  --pp-line-height: 1.6;
+  --pp-measure: 72ch;
+  --pp-space: 16px;
+  --pp-radius: 6px;
+
+  --pp-bg: #ffffff;
+  --pp-fg: #1f2328;
+  --pp-fg-muted: #59636e;
+  --pp-border: #d1d9e0;
+  --pp-surface: #f6f8fa;
+  --pp-link: #0969da;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pp-bg: #1e1e1e;
+    --pp-fg: #e6edf3;
+    --pp-fg-muted: #9198a1;
+    --pp-border: #3d444d;
+    --pp-surface: #262626;
+    --pp-link: #4493f8;
+  }
+}
+
+html, body {
+  margin: 0;
+  background: var(--pp-bg);
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  font-size: var(--pp-font-size);
+  line-height: var(--pp-line-height);
+}

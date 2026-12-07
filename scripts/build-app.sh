@@ -1,0 +1,31 @@
+#!/bin/bash
+# Builds previewPlus.app from the command line, without Xcode.
+#   scripts/build-app.sh [release|debug]     -> build/<APP_NAME>.app
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source config/app.env
+CONFIG="${1:-release}"
+
+echo "==> web assets"
+(cd web && { [ -d node_modules ] || npm ci; } && npm run --silent build)
+
+echo "==> swift ($CONFIG)"
+swift build -c "$CONFIG" --product previewPlus
+BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+
+echo "==> bundle"
+APP="build/$APP_NAME.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN_DIR/previewPlus" "$APP/Contents/MacOS/$APP_NAME"
+cp -R web/dist "$APP/Contents/Resources/web"
+sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" \
+    -e "s|@APP_VERSION@|$APP_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
+    -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/Info.plist.in > "$APP/Contents/Info.plist"
+plutil -lint "$APP/Contents/Info.plist" >/dev/null
+printf 'APPL????' > "$APP/Contents/PkgInfo"
+
+echo "==> sign (ad-hoc)"
+codesign --force --sign - --options runtime "$APP"
+codesign --verify --strict "$APP"
+echo "built $APP"

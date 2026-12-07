@@ -1,0 +1,11 @@
+/* M0: raw text. Replaced by the full Markdown stylesheet in M1. */
+.markdown-body {
+  max-width: var(--pp-measure);
+  margin: 0 auto;
+  padding: calc(var(--pp-space) * 2);
+}
+.markdown-body pre.raw {
+  white-space: pre-wrap;
+  font-family: var(--pp-font-mono);
+  font-size: 13px;
+}
