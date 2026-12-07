@@ -1,6 +1,9 @@
 // swift-tools-version:6.0
 // Swift language mode is fixed at 6 (strict concurrency). Do not change it (docs/intend.md §7.4).
 import PackageDescription
+import Foundation
+
+let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 
 let package = Package(
     name: "previewPlus",
@@ -18,7 +21,17 @@ let package = Package(
         // CLI that renders a document to PNG in light and dark mode (docs/intend.md §7.2).
         .executableTarget(name: "PPSnapshot", dependencies: ["PreviewPlusCore"]),
         // End-to-end checks that need a real web view and run loop, which `swift test` cannot host.
-        .executableTarget(name: "PPCheck", dependencies: ["PreviewPlusCore"]),
+        // It embeds the app's Info.plist template, so NSDocumentController sees the real document
+        // types and the checks exercise AppKit's type mapping (R1, R2). The placeholders stay
+        // as they are; they only name things (bundle id "@BUNDLE_ID@").
+        .executableTarget(
+            name: "PPCheck",
+            dependencies: ["PreviewPlusCore"],
+            linkerSettings: [.unsafeFlags([
+                "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
+                "-Xlinker", "\(root)/Resources/Info.plist.in",
+            ])]
+        ),
         .testTarget(name: "PreviewPlusCoreTests", dependencies: ["PreviewPlusCore"]),
     ],
     swiftLanguageModes: [.v6]

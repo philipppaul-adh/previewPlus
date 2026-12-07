@@ -18,6 +18,11 @@ public final class ViewerDocument: NSDocument {
         guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
             throw CocoaError(.fileReadUnknown)
         }
+        // Fail here, with AppKit's alert, rather than open a window that cannot show the file.
+        // access(2) honours ACLs and opens no descriptor.
+        guard FileManager.default.isReadableFile(atPath: url.path) else {
+            throw CocoaError(.fileReadNoPermission, userInfo: [NSURLErrorKey: url])
+        }
     }
 
     public override func makeWindowControllers() {
@@ -64,7 +69,21 @@ public final class ViewerDocument: NSDocument {
         }
     }
 
+    // Locking sets the file's immutable flag and unlocking clears it (and may add write
+    // permission). Both are writes to the file, so refuse every variant, without any UI.
     public override func lock(completionHandler: ((Error?) -> Void)? = nil) {
         completionHandler?(CocoaError(.featureUnsupported))
+    }
+
+    public override func lock(completionHandler: ((Bool) -> Void)? = nil) {
+        completionHandler?(false)
+    }
+
+    public override func unlock(completionHandler: ((Error?) -> Void)? = nil) {
+        completionHandler?(CocoaError(.featureUnsupported))
+    }
+
+    public override func unlock(completionHandler: ((Bool) -> Void)? = nil) {
+        completionHandler?(false)
     }
 }

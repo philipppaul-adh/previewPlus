@@ -243,6 +243,7 @@ final class Checks {
             try await viewOptionChecks()
             try await diagramChecks()
             try await viewControlChecks()
+            try await m2Checks()
 
             print("reload follows a moved file")
             let m = try open("first")
@@ -313,6 +314,8 @@ if let i = args.firstIndex(of: "--web-root"), i + 1 < args.count {
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    // As in the app: the first controller created becomes NSDocumentController.shared.
+    _ = ViewerDocumentController()
     let checks = Checks()
     Task { @MainActor in
         await checks.run()

@@ -18,23 +18,27 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsSuddenTermination</key><true/>
 
-  <!-- One entry per format (docs/intend.md §8). All formats share the read-only document class. -->
+  <!-- One entry per format (docs/intend.md §8). All formats share the read-only document class.
+       Every claim has rank Alternate (R3): where no app is pinned as a type's opener, Launch
+       Services picks among claims by rank, so at Default the mere install could make previewPlus
+       the opener. Only Make Default changes the opener; it pins each type explicitly. -->
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
       <key>CFBundleTypeName</key><string>Markdown</string>
       <key>CFBundleTypeRole</key><string>Viewer</string>
-      <key>LSHandlerRank</key><string>Default</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
       <key>NSDocumentClass</key><string>PPViewerDocument</string>
       <key>LSItemContentTypes</key>
       <array><string>net.daringfireball.markdown</string></array>
     </dict>
     <!-- The system's own Markdown type may not list these extensions, and an imported declaration
-         never overrides a system one, so claim them by extension as well (R1). -->
+         never overrides a system one, so claim them by extension as well (R1). macOS gives these
+         extensions dynamic types that do not conform to the Markdown type. -->
     <dict>
       <key>CFBundleTypeName</key><string>Markdown (other extensions)</string>
       <key>CFBundleTypeRole</key><string>Viewer</string>
-      <key>LSHandlerRank</key><string>Default</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
       <key>NSDocumentClass</key><string>PPViewerDocument</string>
       <key>CFBundleTypeExtensions</key>
       <array>

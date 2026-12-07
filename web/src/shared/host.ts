@@ -25,6 +25,7 @@ function post(message: Record<string, unknown>): void {
 async function fetchDocument(): Promise<string> {
   const response = await fetch('viewer://document', { cache: 'no-store' });
   if (response.status === 413) throw new Error('This file is too large to show.');
+  if (response.status === 403) throw new Error('You do not have permission to read this file.');
   if (!response.ok) throw new Error(`The file could not be read (${response.status}).`);
   return response.text();
 }

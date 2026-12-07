@@ -5,6 +5,9 @@ import AppKit
 final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     private var renderer: (any DocumentRenderer)?
     private var watcher: FileWatcher?
+    /// Set once the window moves or resizes after placement. A window still where place() put
+    /// it must not save its frame: a cascaded one would shift the remembered frame one step.
+    private var userPlaced = false
 
     init(document: ViewerDocument) {
         let window = NSWindow(
@@ -19,12 +22,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window.isRestorable = false
         window.backgroundColor = .textBackgroundColor
         super.init(window: window)
-        window.delegate = self
         // AppKit lets only one open window own an autosave name and cascades from a fixed point,
         // so a second window landed at the main screen's default spot, often on another display.
         // Place windows ourselves instead.
         shouldCascadeWindows = false
         Self.place(window)
+        // Only after placing: placement moves the window, and windowDidMove would save the
+        // cascaded frame, so the remembered frame crept one cascade step per session.
+        window.delegate = self
 
         guard let url = document.fileURL else { return }
         do {
@@ -50,7 +55,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func windowWillClose(_ notification: Notification) {
-        window?.saveFrame(usingName: Self.frameName)
+        // Only a frame the user chose; one placed by cascading would creep the remembered frame.
+        if userPlaced { window?.saveFrame(usingName: Self.frameName) }
         watcher?.stop()
         watcher = nil
         // D7: closing the last document quits the app.
@@ -58,10 +64,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
+        userPlaced = true
         window?.saveFrame(usingName: Self.frameName)
     }
 
+    /// Also the zoom button and other resizes without a live resize; saved on close.
+    func windowDidResize(_ notification: Notification) {
+        userPlaced = true
+    }
+
     func windowDidMove(_ notification: Notification) {
+        userPlaced = true
         window?.saveFrame(usingName: Self.frameName)
     }
 

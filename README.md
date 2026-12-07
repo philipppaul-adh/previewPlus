@@ -14,14 +14,40 @@ scripts/build-app.sh            # -> build/app.noindex/previewPlus.app (ad-hoc s
 scripts/install.sh [--build]    # copies it to ~/Applications and registers it
 scripts/test.sh                 # Swift unit tests, web unit tests, pp-check end-to-end checks, type check
 scripts/snapshot.sh [files…]    # renders corpus/ to build/snapshots/*.{light,dark}.png
+scripts/check-open.sh [--default]   # launches the installed app on each extension; times, R4
 open -a previewPlus corpus/readme.md   # after install.sh
 ```
 
 App name, bundle id and version live in `config/app.env`.
 
 `install.sh` does not change which app opens Markdown files; use the app's menu (previewPlus >
-Make previewPlus the Default for Markdown…). The build sits in a `.noindex` folder so Spotlight
-does not register it as a second copy next to the installed one.
+Make previewPlus the Default for Markdown…). It leaves the installed copy as the only one Launch
+Services knows, and fails if another copy stays registered. The build sits in a `.noindex`
+folder so Spotlight does not register it as a second copy next to the installed one.
+
+`check-open.sh` needs the app closed. It opens one file per extension with `open -a` (or, with
+`--default`, with `open FILE` as Finder does), waits for the app's "first paint" log line, fails
+if the Open panel appears instead, prints cold-start and warm-open times, and checks that no
+file changed. It is not part of `test.sh` because it launches the real app.
+
+## Status
+
+M0 (skeleton), M1 (Markdown rendering) and M2 (default app: R1 to R5) are done; see the
+milestones in [docs/intend.md](docs/intend.md) §9. Mermaid diagrams (R13) came early.
+
+### M2 checks by hand
+
+Automatic checks cover R1 to R5 (`M2Tests.swift`, `pp-check`'s M2 section, `check-open.sh`). These
+need a person, since they go through macOS's own prompts and Finder:
+
+1. Start the app from Applications with no file: the Open panel shows. Cancel: the app quits.
+2. previewPlus > Make previewPlus the Default for Markdown…: the alert lists .md, .markdown,
+   .mdown, .mkd and .mkdn. Confirm. macOS may ask once per file type; allow each.
+3. Double-click a file of each extension in Finder: it opens in previewPlus.
+4. Drop a file on the Dock icon; open one with File > Open (⌘O) and one from File > Open Recent.
+5. Window > Merge All Windows: the documents become tabs.
+6. Get Info on an opened file: modified date unchanged, no lock.
+7. Close the last window: the app quits.
 
 ## Layout
 
@@ -77,5 +103,20 @@ does not register it as a second copy next to the installed one.
   diagram. A broken diagram shows Mermaid's error above its source. Mermaid 12's default ELK
   layout is left out for its licence; diagrams use the classic dagre layout. See THIRD_PARTY.md,
   which also records D3's ISC licence as a deviation.
+- **Make Default pins every role and more than the Markdown type.** §6 names
+  `setDefaultApplication(at:toOpenContentType:)`; the action uses it for
+  `net.daringfireball.markdown` and also for the types macOS gives .mdown, .mkd and .mkdn, which
+  do not conform to it. Like Finder's Change All, it sets the handler for all roles. It works
+  only from an installed copy (Applications or ~/Applications), so the default never points at a
+  build folder. macOS may ask the user to confirm each type.
+- **Every claim at rank Alternate**, where §6's sample shows Default. Where no app is pinned as
+  a type's opener, Launch Services picks by rank, so at Default installing alone could make
+  previewPlus the opener, which R3 forbids. previewPlus still appears in Open With, and Make
+  Default pins each type. .mdown, .mkd and .mkdn are claimed by extension as well (R1).
+- **Make Default keeps the app running** until macOS's prompts are answered, even if the last
+  window or the Open panel closes meanwhile (D7).
+- **Unreadable files are refused at open** with AppKit's own error, instead of an empty window.
+- **pp-check embeds Info.plist** (a linker section) so AppKit maps files to document types in
+  the CLI as it does in the app.
 - **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
   checkboxes until a ticked box is hard to see.

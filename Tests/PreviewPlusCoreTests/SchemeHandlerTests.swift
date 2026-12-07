@@ -59,6 +59,14 @@ import UniformTypeIdentifiers
         #expect(get("viewer://document", content: small).http.statusCode == 413)
     }
 
+    /// R4: a document that became unreadable after it opened gets a permission message.
+    @Test func unreadableDocumentIs403() {
+        guard getuid() != 0 else { return } // root reads anything
+        chmod(doc.path, 0)
+        defer { chmod(doc.path, 0o644) }
+        #expect(get("viewer://document").http.statusCode == 403)
+    }
+
     @Test func refusesNonRegularDocuments() {
         let dir = WebDocumentContent(fileURL: doc.deletingLastPathComponent(), resourceTypes: [.image])
         #expect(get("viewer://document", content: dir).http.statusCode == 404)

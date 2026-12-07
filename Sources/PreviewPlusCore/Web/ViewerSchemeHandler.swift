@@ -116,6 +116,7 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
             switch readRegularFile(content.fileURL, maxBytes: content.maxDocumentBytes) {
             case .success(let read): data = read
             case .failure(.tooLarge): return status(413, url: url)
+            case .failure(.noPermission): return status(403, url: url)
             case .failure: return status(404, url: url)
             }
             return ok(url: url, data: TextDecoding.utf8Data(data), headers: [
@@ -135,13 +136,13 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
         }
     }
 
-    enum ReadError: Error { case unreadable, notRegularFile, tooLarge }
+    enum ReadError: Error { case unreadable, noPermission, notRegularFile, tooLarge }
 
     /// Reads a file only if it is a regular file below `maxBytes`. Opening without blocking and
     /// checking the open descriptor keeps FIFOs, devices and huge files from hanging the app.
     nonisolated static func readRegularFile(_ url: URL, maxBytes: Int) -> Result<Data, ReadError> {
         let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-        guard fd >= 0 else { return .failure(.unreadable) }
+        guard fd >= 0 else { return .failure(errno == EACCES || errno == EPERM ? .noPermission : .unreadable) }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var info = stat()
         guard fstat(fd, &info) == 0 else { return .failure(.unreadable) }

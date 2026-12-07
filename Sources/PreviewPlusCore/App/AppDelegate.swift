@@ -28,10 +28,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         openPanelShowing = true
         controller.beginOpenPanel { [weak self] urls in
             self?.openPanelShowing = false
-            guard let urls, !urls.isEmpty else {
-                if controller.documents.isEmpty { ViewerDocumentController.terminateWhenIdle() }
-                return
-            }
+            // A cancelled panel is handled by ViewerDocumentController, which quits if idle (D7).
+            guard let urls, !urls.isEmpty else { return }
             for url in urls {
                 controller.openDocument(withContentsOf: url, display: true) { _, _, error in
                     if let error { NSApp.presentError(error) }
@@ -64,7 +62,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         if menuItem.action == #selector(makeDefaultApp(_:)), RendererRegistry.all.indices.contains(menuItem.tag) {
             let isDefault = DefaultAppHandler.isDefault(for: RendererRegistry.all[menuItem.tag])
             menuItem.state = isDefault ? .on : .off
-            return !isDefault
+            return !isDefault && !DefaultAppHandler.inProgress
         }
         return true
     }

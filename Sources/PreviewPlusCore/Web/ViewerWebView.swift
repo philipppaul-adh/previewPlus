@@ -142,6 +142,8 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
             webView.isHidden = false
             if !hasRendered {
                 hasRendered = true
+                // scripts/check-open.sh times a cold start from `open` to this line.
+                ViewerDocumentController.logger.notice("first paint")
                 // Give the document keyboard focus so scrolling, Copy, Find and Zoom work at once.
                 if let window, window.firstResponder == nil || window.firstResponder === window {
                     window.makeFirstResponder(webView)
