@@ -98,6 +98,30 @@ final class Checks {
             expect(text.contains("recovered") && !text.contains("could not be read"),
                    "next good reload replaces the error")
             r.window.orderOut(nil)
+
+            print("a second document window opens next to the first")
+            let docA = try ViewerDocument(contentsOf: try tempFile("a.md", "A"), ofType: "net.daringfireball.markdown")
+            let docB = try ViewerDocument(contentsOf: try tempFile("b.md", "B"), ofType: "net.daringfireball.markdown")
+            NSDocumentController.shared.addDocument(docA)
+            docA.makeWindowControllers()
+            let windowA = docA.windowControllers.first!.window!
+            // Put the first window on screen at a known frame, invisible, then open the second.
+            let visible = NSScreen.main!.visibleFrame
+            windowA.alphaValue = 0
+            windowA.setFrame(NSRect(x: visible.minX + 100, y: visible.maxY - 600, width: 700, height: 500), display: false)
+            windowA.orderFront(nil)
+            NSDocumentController.shared.addDocument(docB)
+            docB.makeWindowControllers()
+            let windowB = docB.windowControllers.first!.window!
+            windowB.alphaValue = 0
+            let a = windowA.frame, b = windowB.frame
+            expect(b.size == a.size, "same size as the front window (\(Int(b.width))x\(Int(b.height)))")
+            let dx = b.minX - a.minX, dy = a.maxY - b.maxY
+            expect(dx > 0 && dx <= 40 && dy >= 0 && dy <= 40, "cascaded just below and right of it (dx \(Int(dx)), dy \(Int(dy)))")
+            windowB.orderOut(nil)
+            windowA.orderOut(nil)
+            docA.close()
+            docB.close()
         } catch {
             expect(false, "setup failed: \(error)")
         }

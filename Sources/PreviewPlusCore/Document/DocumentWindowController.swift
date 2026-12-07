@@ -20,8 +20,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window.backgroundColor = .textBackgroundColor
         super.init(window: window)
         window.delegate = self
-        shouldCascadeWindows = true
-        windowFrameAutosaveName = "PPDocumentWindow"
+        // AppKit lets only one open window own an autosave name and cascades from a fixed point,
+        // so a second window landed at the main screen's default spot, often on another display.
+        // Place windows ourselves instead.
+        shouldCascadeWindows = false
+        Self.place(window)
 
         guard let url = document.fileURL else { return }
         do {
@@ -47,8 +50,40 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func windowWillClose(_ notification: Notification) {
+        window?.saveFrame(usingName: Self.frameName)
         watcher?.stop()
         watcher = nil
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        window?.saveFrame(usingName: Self.frameName)
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        window?.saveFrame(usingName: Self.frameName)
+    }
+
+    // MARK: - Placement
+
+    static let frameName = "PPDocumentWindow"
+
+    /// A new window cascades from the frontmost document window, on its screen and at its size.
+    /// With none open, it takes the frame of the last window used (or centres on first launch).
+    static func place(_ window: NSWindow) {
+        let front = NSApp.orderedWindows.first { other in
+            other !== window && other.isVisible && other.windowController is DocumentWindowController
+        }
+        if let front {
+            window.setFrame(front.frame, display: false)
+            let topLeft = NSPoint(x: front.frame.minX, y: front.frame.maxY)
+            window.setFrameTopLeftPoint(window.cascadeTopLeft(from: topLeft))
+            // When the cascade runs off the screen, start again at the screen's top-left corner.
+            if let visible = front.screen?.visibleFrame, !visible.contains(window.frame) {
+                window.setFrameTopLeftPoint(NSPoint(x: visible.minX + 20, y: visible.maxY - 20))
+            }
+        } else if !window.setFrameUsingName(frameName) {
+            window.center()
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 // (docs/intend.md §7.2). Usage:
 //
 //   pp-snapshot <file> --out <dir> [--web-root <dir>] [--width 900] [--max-height 8000]
-//               [--appearance light|dark|both]
+//               [--appearance light|dark|both] [--text-out <file>]
 //
 // Writes <dir>/<file-name>.light.png and/or .dark.png and prints the render time per appearance.
 import AppKit
@@ -15,6 +15,7 @@ struct Options {
     var width: CGFloat = 900
     var maxHeight: CGFloat = 8000
     var appearances: [String] = ["light", "dark"]
+    var textOut: URL?
 }
 
 func parseOptions() -> Options {
@@ -33,6 +34,7 @@ func parseOptions() -> Options {
         case "--web-root": WebAssets.overrideRoot = URL(fileURLWithPath: value(), isDirectory: true)
         case "--width": options.width = CGFloat(Double(value()) ?? 900)
         case "--max-height": options.maxHeight = CGFloat(Double(value()) ?? 8000)
+        case "--text-out": options.textOut = URL(fileURLWithPath: value())
         case "--appearance":
             let v = value()
             options.appearances = v == "both" ? ["light", "dark"] : [v]
@@ -100,6 +102,12 @@ final class Snapshotter {
     }
 
     func capture(_ webView: WKWebView, window: NSWindow, appearance: String) {
+        if let textOut = options.textOut {
+            // Text as the page shows it, for comparing with the source file.
+            webView.evaluateJavaScript("document.querySelector('.markdown-body').innerText") { result, _ in
+                try? Data(((result as? String) ?? "").utf8).write(to: textOut)
+            }
+        }
         webView.evaluateJavaScript("document.documentElement.scrollHeight") { [self] result, _ in
             MainActor.assumeIsolated {
                 let full = CGFloat((result as? NSNumber)?.doubleValue ?? 900)
