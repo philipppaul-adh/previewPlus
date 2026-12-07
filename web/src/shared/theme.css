@@ -31,6 +31,18 @@
   --pp-accent-soft: #7458e826;     /* selection, active entries */
   --pp-accent-surface: #eeeafd;    /* solid accent tint: diagram nodes */
   --pp-link: var(--pp-accent);
+
+  /* Code colours (R9), in the direction of Obsidian's, each at least 4.5:1 on code blocks. */
+  --pp-code-keyword: #c42a7a;
+  --pp-code-string: #0f7a3d;
+  --pp-code-comment: #707070;
+  --pp-code-value: #6a43d9;      /* numbers, literals, constants */
+  --pp-code-function: #8a5d00;
+  --pp-code-type: #b25000;       /* types, classes, built-ins, preprocessor */
+  --pp-code-tag: #c8283f;        /* markup tags, selectors */
+  --pp-code-property: #00787a;   /* attributes, properties, keys */
+  --pp-code-added-bg: #0f7a3d1f;
+  --pp-code-removed-bg: #c8283f1f;
 }
 
 /* View > Use Full Width: the shell sets this class; content then spans the window. */
@@ -51,6 +63,17 @@ html.pp-full-width { --pp-measure: 100vw; }
     --pp-accent: #9a8af5;
     --pp-accent-soft: #9a8af533;
     --pp-accent-surface: #2f2a45;
+
+    --pp-code-keyword: #fa99cd;
+    --pp-code-string: #44cf6e;
+    --pp-code-comment: #8f8f8f;
+    --pp-code-value: #a882ff;
+    --pp-code-function: #e0de71;
+    --pp-code-type: #e9973f;
+    --pp-code-tag: #fb6a70;
+    --pp-code-property: #53dfdd;
+    --pp-code-added-bg: #44cf6e26;
+    --pp-code-removed-bg: #fb6a7026;
   }
 }
 

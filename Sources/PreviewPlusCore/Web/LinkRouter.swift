@@ -37,7 +37,14 @@ public enum LinkRouter {
         return RendererRegistry.rendererType(forFile: file) != nil ? .document(file) : .reveal(file)
     }
 
+    /// Carries out a destination. pp-check replaces it to see where a link goes without opening it.
+    nonisolated(unsafe) public static var opener: @MainActor (Destination) -> Void = { perform($0) }
+
     public static func open(_ destination: Destination) {
+        opener(destination)
+    }
+
+    static func perform(_ destination: Destination) {
         switch destination {
         case .external(let url):
             NSWorkspace.shared.open(url)

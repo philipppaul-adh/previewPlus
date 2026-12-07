@@ -195,6 +195,56 @@
   border-radius: 0;
 }
 
+/* Syntax highlighting (R9): highlight.js classes, coloured from theme.css. */
+.markdown-body .hljs-keyword,
+.markdown-body .hljs-selector-pseudo,
+.markdown-body .hljs-meta .hljs-keyword,
+.markdown-body .hljs-doctag { color: var(--pp-code-keyword); }
+.markdown-body .hljs-string,
+.markdown-body .hljs-regexp,
+.markdown-body .hljs-char.escape_,
+.markdown-body .hljs-meta .hljs-string,
+.markdown-body .hljs-template-tag { color: var(--pp-code-string); }
+.markdown-body .hljs-comment,
+.markdown-body .hljs-quote { color: var(--pp-code-comment); font-style: italic; }
+.markdown-body .hljs-number,
+.markdown-body .hljs-literal,
+.markdown-body .hljs-symbol,
+.markdown-body .hljs-bullet,
+.markdown-body .hljs-variable.constant_ { color: var(--pp-code-value); }
+.markdown-body .hljs-title.function_,
+.markdown-body .hljs-title,
+.markdown-body .hljs-section { color: var(--pp-code-function); }
+.markdown-body .hljs-type,
+.markdown-body .hljs-built_in,
+.markdown-body .hljs-title.class_,
+.markdown-body .hljs-title.class_.inherited__,
+.markdown-body .hljs-meta { color: var(--pp-code-type); }
+.markdown-body .hljs-tag,
+.markdown-body .hljs-name,
+.markdown-body .hljs-selector-tag,
+.markdown-body .hljs-selector-id,
+.markdown-body .hljs-selector-class { color: var(--pp-code-tag); }
+.markdown-body .hljs-attr,
+.markdown-body .hljs-attribute,
+.markdown-body .hljs-property,
+.markdown-body .hljs-selector-attr,
+.markdown-body .hljs-variable,
+.markdown-body .hljs-template-variable { color: var(--pp-code-property); }
+.markdown-body .hljs-params,
+.markdown-body .hljs-subst,
+.markdown-body .hljs-punctuation,
+.markdown-body .hljs-operator { color: inherit; }
+.markdown-body .hljs-emphasis { font-style: italic; }
+.markdown-body .hljs-strong,
+.markdown-body .hljs-section { font-weight: 600; }
+.markdown-body .hljs-link { text-decoration: underline; }
+/* Diff lines span the block, so the tint reads as a line, not a word. */
+.markdown-body .hljs-addition,
+.markdown-body .hljs-deletion { display: inline-block; min-width: 100%; }
+.markdown-body .hljs-addition { color: var(--pp-code-string); background: var(--pp-code-added-bg); }
+.markdown-body .hljs-deletion { color: var(--pp-code-tag); background: var(--pp-code-removed-bg); }
+
 /* Tables: thin lines, headings left-aligned unless the document aligns them. Wide tables stay in
    the column and scroll sideways in their own box. */
 .markdown-body .table-wrap { max-width: 100%; overflow-x: auto; }

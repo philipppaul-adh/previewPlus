@@ -32,8 +32,9 @@ file changed. It is not part of `test.sh` because it launches the real app.
 
 ## Status
 
-M0 (skeleton), M1 (Markdown rendering) and M2 (default app: R1 to R5) are done; see the
-milestones in [docs/intend.md](docs/intend.md) §9. Mermaid diagrams (R13) came early.
+M0 (skeleton), M1 (Markdown rendering), M2 (default app: R1 to R5) and M4 (code highlighting
+and safety: R9, R18 to R21) are done; see the milestones in [docs/intend.md](docs/intend.md) §9.
+Mermaid diagrams (R13) came early.
 
 ### M2 checks by hand
 
@@ -49,6 +50,51 @@ need a person, since they go through macOS's own prompts and Finder:
 6. Get Info on an opened file: modified date unchanged, no lock.
 7. Close the last window: the app quits.
 
+## Code highlighting (R9)
+
+Fenced code with a language label is coloured by highlight.js in the theme colours (light and
+dark, each at least 4.5:1 against the code background). Supported labels: bash/sh/zsh, c, cpp,
+csharp, css, dart, diff/patch, dockerfile, elixir, go, graphql, haskell, ini/toml, java,
+javascript/js/jsx, json, kotlin, lua, makefile, markdown/md, objectivec, perl, php, plaintext,
+powershell, python/py, r, ruby, rust/rs, scala, scss, shell/console (a terminal session),
+sql, swift, typescript/ts/tsx, xml/html/svg/plist and yaml/yml. `web/src/markdown/highlight.ts`
+lists every alias. Other labels and unlabelled blocks stay plain. Past 1,000,000 characters of
+code per document, the rest stays plain so huge files still open quickly.
+
+highlight.js loads only for a document with labelled code, and each language only when a block
+uses it. The first render shows the page at once with plain code and colours it right after
+(about 100 ms later); colouring does not move text, since code is monospaced. Reloads colour
+before the swap, so the page does not flicker.
+
+## Safety (R18 to R21)
+
+Each guard works on its own and has its own checks, so one bug does not undo the rest:
+
+- **No document script (R18).** markdown-it runs with `html: false`: raw HTML shows as text.
+  markdown-it drops `javascript:`, `vbscript:`, `file:` and non-image `data:` links;
+  an image with a scheme (remote, `data:`, …) is not loaded. Mermaid runs in strict security mode.
+- **Content security policy (R19).** `script-src 'self'`: no inline script, no `eval`. Sent as
+  a header by the `viewer:` scheme handler and as a `<meta>` in the page; a test checks they match.
+- **No network (R19).** A `WKContentRuleList` blocks every load outside the `viewer:` scheme;
+  DNS prefetch is off. The page loads only once the list is installed, and shows an error if it
+  cannot be built.
+- **Images from the document's folder only (R20).** `viewer://resource/` serves only regular
+  files of image types, up to 64 MB each, whose real path (after `..` and symlinks) lies inside
+  the document's folder tree.
+- **No navigation (R21).** The web view cancels every navigation away from the page and routes
+  it per R12: web links to the browser, Markdown files to this app, other local files revealed
+  in Finder (never run), other schemes ignored.
+
+`corpus/hostile/hostile.md` collects attacks on each guard: raw HTML vectors, obfuscated
+`javascript:` links, remote, outside and symlinked images, an SVG with script, hostile Mermaid
+labels and click handlers, a fence-label injection and DOM clobbering headings. Its folder holds
+the companion files (`evil.svg`, `evil.command`, `other.md`, …). `pp-check` opens it in the real
+view and checks that no payload ran, nothing reached a local canary server, crafted resource URLs
+are refused, and every link went where R12 says. It also checks the rule list on its own: a web
+view without it reaches the canary, one with it does not. For these checks the core exposes
+three test hooks: `ViewerWebView.onRequest` (every `viewer:` request), `isNetworkGuarded`, and
+`LinkRouter.opener` (records instead of opening).
+
 ## Layout
 
 | Path | Content |
@@ -59,12 +105,12 @@ need a person, since they go through macOS's own prompts and Finder:
 | `Sources/PreviewPlusCore/Web` | Shared web infrastructure: locked-down web view, `viewer:` scheme handler, link routing, find, zoom |
 | `Sources/PreviewPlusApp` | Thin app entry point |
 | `Sources/PPSnapshot` | `pp-snapshot` CLI: renders a file to PNG through the real renderer; `--eval` prints a JS expression's value |
-| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload, anchors, light/dark) |
+| `Sources/PPCheck` | `pp-check` CLI: end-to-end checks against a real web view (focus, find, zoom, reload, anchors, light/dark); `M4Checks.swift` covers highlighting and the hostile corpus |
 | `web/` | TypeScript page scripts and CSS, bundled with esbuild into `web/dist` |
-| `web/src/markdown` | Markdown renderer: markdown-it setup and plugins (`render.ts`), page script, stylesheet |
+| `web/src/markdown` | Markdown renderer: markdown-it setup and plugins (`render.ts`), code highlighting (`highlight.ts`), page script, stylesheet |
 | `web/src/shared/theme.css` | The one set of theme variables (R17) |
 | `web/test` | Node tests for Markdown to HTML (`npm test`) |
-| `corpus/` | Test documents |
+| `corpus/` | Test documents; `code.md` for highlighting, `hostile/` for R18 to R21 |
 
 ## Deviations from the spec's guidance (§6)
 
@@ -120,3 +166,8 @@ need a person, since they go through macOS's own prompts and Finder:
   the CLI as it does in the app.
 - **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
   checkboxes until a ticked box is hard to see.
+- **highlight.js instead of Shiki** for R9, the fallback §6 names. Measured in Node on the
+  corpus: Shiki needed about 100 ms before it coloured the first block and 90 ms for 2,600 lines
+  of code, with output 4x the size; highlight.js needed 8 to 10 ms. Shiki's colours come as
+  inline styles from its own themes; highlight.js gives classes, which `markdown.css` maps to
+  the theme variables (R17).

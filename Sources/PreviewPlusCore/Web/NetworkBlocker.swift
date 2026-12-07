@@ -3,8 +3,9 @@ import WebKit
 
 /// A content rule list that blocks every load outside the `viewer:` scheme (R19). This backs up
 /// the content security policy: even if a page tried, WebKit would not touch the network.
+/// Public so pp-check can test it on a page without the policy.
 @MainActor
-enum NetworkBlocker {
+public enum NetworkBlocker {
     private static let rules = """
     [
       {"trigger": {"url-filter": ".*"}, "action": {"type": "block"}},
@@ -23,7 +24,7 @@ enum NetworkBlocker {
 
     /// Looks the compiled list up on disk, compiling it on first use. Calls back on the main actor
     /// with nil if the list cannot be built; callers must then not load content (fail closed).
-    static func ruleList(_ completion: @escaping (WKContentRuleList?) -> Void) {
+    public static func ruleList(_ completion: @escaping (WKContentRuleList?) -> Void) {
         if let cached { return completion(cached) }
         waiters.append(completion)
         guard waiters.count == 1 else { return }

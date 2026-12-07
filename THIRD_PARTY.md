@@ -19,6 +19,14 @@ Bundled into `web/dist/markdown/viewer.js`.
 | punycode.js | 2.3.1 | MIT | Domain names (markdown-it dependency) |
 | entities | 8.1.0 | BSD-2-Clause | HTML entities (markdown-it dependency) |
 
+### Code highlighting (loaded only for documents with labelled code, R9)
+
+Bundled into `web/dist/chunks/`: the core in one chunk, each language in its own.
+
+| Package | Version | License | Purpose |
+|---|---|---|---|
+| highlight.js | 11.12.0 | BSD-3-Clause | Syntax highlighting (no dependencies) |
+
 ### Diagrams (loaded only for documents with a Mermaid block, R13)
 
 Bundled into `web/dist/chunks/`. Versions as resolved by `web/package-lock.json`.
@@ -72,6 +80,7 @@ include it; `scripts/test.sh` does not check this, so re-check after upgrading m
 
 | Package | Reason |
 |---|---|
+| Shiki | The spec's first choice; about 10x slower than highlight.js to colour a first block, with 4x larger output (see README) |
 | markdown-it-anchor | Unlicense, not on the allowed list; heading anchors are written in-house |
 | markdown-it-task-lists | Unmaintained since 2018; task lists are written in-house |
 | markdown-it-front-matter | Small enough to write in-house (`web/src/markdown/front-matter.ts`) |

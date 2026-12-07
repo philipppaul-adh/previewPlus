@@ -22,6 +22,8 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
 
     /// Whether the find bar is showing. Used by pp-check.
     public var isFindBarVisible: Bool { !findBar.isHidden }
+    /// Whether the network rule list (R19) is installed. The page loads only after it is. Used by pp-check.
+    public private(set) var isNetworkGuarded = false
     private let schemeHandler: ViewerSchemeHandler
     private let entryURL: URL
     private var documentURL: URL
@@ -32,6 +34,12 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
 
     /// Called each time the page reports a finished render. Used by the snapshot and benchmark tools.
     public var onRendered: (() -> Void)?
+
+    /// Called with every `viewer:` URL the page loads, such as lazy chunks. Used by pp-check.
+    public var onRequest: ((URL) -> Void)? {
+        get { schemeHandler.onRequest }
+        set { schemeHandler.onRequest = newValue }
+    }
 
     public init(entryPage: String, content: WebDocumentContent) throws {
         guard let assetsRoot = WebAssets.rootURL else { throw WebDocumentError.assetsMissing }
@@ -75,6 +83,7 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
             // Fail closed: without the rule list, show nothing rather than risk a network load.
             guard let list else { return self.showFailure(WebDocumentError.networkGuardUnavailable.localizedDescription) }
             self.webView.configuration.userContentController.add(list)
+            self.isNetworkGuarded = true
             self.webView.load(URLRequest(url: self.entryURL))
         }
     }

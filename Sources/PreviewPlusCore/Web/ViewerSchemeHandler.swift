@@ -12,16 +12,19 @@ public struct WebDocumentContent: Sendable {
     public var connectSources: [String]
     /// Largest file `viewer://document` serves. Bigger files get an error page instead.
     public var maxDocumentBytes: Int
+    /// Largest image `viewer://resource/...` serves; bigger ones show as missing.
+    public var maxResourceBytes: Int
 
     /// Folder tree that `viewer://resource/...` may read from (R20).
     public var resourceRoot: URL { fileURL.deletingLastPathComponent() }
 
     public init(fileURL: URL, resourceTypes: [UTType], connectSources: [String] = [],
-                maxDocumentBytes: Int = 100 * 1024 * 1024) {
+                maxDocumentBytes: Int = 100 * 1024 * 1024, maxResourceBytes: Int = 64 * 1024 * 1024) {
         self.fileURL = fileURL
         self.resourceTypes = resourceTypes
         self.connectSources = connectSources
         self.maxDocumentBytes = maxDocumentBytes
+        self.maxResourceBytes = maxResourceBytes
     }
 
     /// Content security policy for the app page (R19). Sent as a header; each page's HTML repeats
@@ -55,6 +58,8 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
 
     let assetsRoot: URL
     var content: WebDocumentContent
+    /// Told of every URL the page asks for. Used by pp-check.
+    var onRequest: ((URL) -> Void)?
     private var activeTasks = Set<ObjectIdentifier>()
 
     init(assetsRoot: URL, content: WebDocumentContent) {
@@ -66,6 +71,7 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
         let id = ObjectIdentifier(urlSchemeTask)
         activeTasks.insert(id)
         let request = urlSchemeTask.request
+        if let url = request.url { onRequest?(url) }
         let assetsRoot = self.assetsRoot
         let content = self.content
 
@@ -125,9 +131,11 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
             ])
 
         case "resource":
+            // The same guarded read as the document: a file swapped for a FIFO or grown huge after
+            // the policy check cannot hang the handler or fill memory.
             guard let file = ResourcePolicy.resolve(
                 relativePath: path, root: content.resourceRoot, allowedTypes: content.resourceTypes),
-                let data = try? Data(contentsOf: file)
+                case .success(let data) = readRegularFile(file, maxBytes: content.maxResourceBytes)
             else { return status(404, url: url) }
             return ok(url: url, data: data, headers: ["Content-Type": mimeType(for: file)])
 
@@ -168,6 +176,8 @@ final class ViewerSchemeHandler: NSObject, WKURLSchemeHandler {
     private nonisolated static func ok(url: URL, data: Data, headers: [String: String]) -> Response {
         var all = headers
         all["Cache-Control"] = "no-store"
+        all["X-DNS-Prefetch-Control"] = "off" // R19: no DNS lookups for link hosts either
+        all["X-Content-Type-Options"] = "nosniff"
         all["Content-Length"] = String(data.count)
         return Response(
             http: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: all)!,

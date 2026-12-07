@@ -1,33 +1,67 @@
 // Page script for the Markdown view: renders the document and handles link clicks.
 import { host } from '../shared/host.ts';
 import { fillDiagrams } from './diagram-blocks.ts';
-import { createMarkdown, render } from './render.ts';
+import { codeLanguages, createMarkdown, parse, renderParsed, type Highlight } from './render.ts';
 import { updateToc } from './toc.ts';
 import { installViewControls } from './view-controls.ts';
 
 const md = createMarkdown();
 let hasDiagrams = false;
 
+type Prepared = { html: string; colourLater: Set<string> | null };
+/** highlight.ts, once a document with labelled code has loaded it (R9). */
+let code: typeof import('./highlight.ts') | undefined;
+/** Counts commits, so colouring for a page that has since been replaced is dropped. */
+let generation = 0;
+
 host.start({
-  // Diagrams are drawn here, before the swap, so the page changes in one step and keeps its place.
-  async prepare(source: string) {
-    const { html, diagrams } = render(md, source);
+  // Diagrams are drawn here, before the swap, so the page changes in one step and keeps its
+  // place. Code is coloured here too once its languages are loaded (on a reload); the first
+  // time, the page shows at once and the code is coloured right after, without waiting for
+  // highlight.js to load. Colouring does not move text: code is monospaced.
+  async prepare(source: string): Promise<Prepared> {
+    const parsed = parse(md, source);
+    const labels = codeLanguages(parsed);
+    const now: Highlight | undefined = labels.size > 0 && code?.allLoaded(labels) ? code.highlighter() : undefined;
+    const { html, diagrams } = renderParsed(md, parsed, now);
+    const colourLater = labels.size > 0 && !now ? labels : null;
     hasDiagrams = diagrams.length > 0;
-    if (!hasDiagrams) return html;
+    if (!hasDiagrams) return { html, colourLater };
     try {
       const { renderDiagrams } = await import('./diagrams.ts'); // loads Mermaid only now (R13)
-      return fillDiagrams(html, await renderDiagrams(diagrams), md.utils.escapeHtml);
+      return { html: fillDiagrams(html, await renderDiagrams(diagrams), md.utils.escapeHtml), colourLater };
     } catch {
-      return html; // the blocks stay readable as code
+      return { html, colourLater }; // the blocks stay readable as code
     }
   },
   commit(prepared) {
+    const { html, colourLater } = prepared as Prepared;
     const root = document.querySelector<HTMLElement>('.markdown-body');
     if (!root) return;
-    root.innerHTML = prepared as string; // safe: html is off, and the CSP blocks inline script
+    root.innerHTML = html; // safe: html is off, and the CSP blocks inline script
     updateToc(root);
+    const run = ++generation;
+    if (colourLater) void colour(root, colourLater, run);
+    else delete document.documentElement.dataset.ppPending;
   },
 });
+
+/**
+ * Loads highlight.js and the document's languages, then colours the page's code. While it runs
+ * the page carries data-pp-pending, which pp-snapshot and pp-check wait for.
+ */
+async function colour(root: HTMLElement, labels: Set<string>, run: number): Promise<void> {
+  document.documentElement.dataset.ppPending = 'highlight';
+  try {
+    code ??= await import('./highlight.ts');
+    await code.loadLanguages(labels);
+    if (run === generation) code.highlightBlocks(root);
+  } catch {
+    // the code stays readable as plain text
+  } finally {
+    if (run === generation) delete document.documentElement.dataset.ppPending;
+  }
+}
 
 installViewControls();
 

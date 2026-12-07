@@ -8,17 +8,14 @@ import { taskLists } from './task-lists.ts';
 import { localImages } from './images.ts';
 import { diagramBlocks, type DiagramEnv } from './diagram-blocks.ts';
 
-export type RenderOptions = {
-  /** Fenced code highlighter (R9, M4). Returns HTML, or '' to fall back to escaped text. */
-  highlight?: (code: string, language: string) => string;
-};
+/** Fenced code highlighter (R9). Returns HTML, or '' to fall back to escaped text. */
+export type Highlight = (code: string, language: string) => string;
 
-export function createMarkdown(options: RenderOptions = {}): Markdown {
+export function createMarkdown(): Markdown {
   const md = new MarkdownIt({
     html: false, // R18: raw HTML in a document shows as text
     linkify: true, // GFM autolinks
     typographer: false,
-    highlight: options.highlight ?? null,
   });
   // linkify-it 6 finds www. addresses only with fuzzy matching on; gfmAutolinksOnly trims the rest.
   md.linkify.set({ fuzzyLink: true, fuzzyEmail: true });
@@ -32,12 +29,35 @@ export function createMarkdown(options: RenderOptions = {}): Markdown {
 /** `diagrams` holds the source of each Mermaid block, in order, for fillDiagrams. */
 export type Rendered = { html: string; diagrams: string[] };
 
-export function render(md: Markdown, source: string): Rendered {
+/** A parsed document, ready to render once the code languages it needs are loaded. */
+export type Parsed = { head: string; tokens: Token[]; env: DiagramEnv };
+
+export function parse(md: Markdown, source: string): Parsed {
   const { frontMatter, body } = splitFrontMatter(source);
   const head = frontMatter === null ? '' : renderFrontMatter(md, frontMatter);
   const env: DiagramEnv = {};
-  const html = head + md.render(body, env);
-  return { html, diagrams: env.diagrams ?? [] };
+  return { head, tokens: md.parse(body, env), env };
+}
+
+/** The language labels of the document's fenced code blocks, without Mermaid's. */
+export function codeLanguages(parsed: Parsed): Set<string> {
+  const labels = new Set<string>();
+  for (const token of parsed.tokens) {
+    if (token.type !== 'fence') continue;
+    const label = token.info.trim().split(/\s+/)[0]?.toLowerCase();
+    if (label && label !== 'mermaid') labels.add(label);
+  }
+  return labels;
+}
+
+/** `highlight` colours fenced code (R9); without it, code shows as plain text. */
+export function renderParsed(md: Markdown, parsed: Parsed, highlight?: Highlight): Rendered {
+  const html = parsed.head + md.renderer.render(parsed.tokens, { ...md.options, highlight: highlight ?? null }, parsed.env);
+  return { html, diagrams: parsed.env.diagrams ?? [] };
+}
+
+export function render(md: Markdown, source: string, highlight?: Highlight): Rendered {
+  return renderParsed(md, parse(md, source), highlight);
 }
 
 /** R10: never body text. Simple pairs show as a properties table, anything else as raw text. */

@@ -64,6 +64,8 @@ final class Snapshotter {
     var window: NSWindow?
     var renderer: (any DocumentRenderer)?
     var started = Date()
+    /// Last time the page was still busy after its first paint; nil when it never was.
+    var settledAt: Date?
 
     init(options: Options) {
         self.options = options
@@ -97,10 +99,34 @@ final class Snapshotter {
             done = true
             let ms = Int(Date().timeIntervalSince(self.started) * 1000)
             print("\(appearance): rendered in \(ms) ms")
-            self.capture(webDocument.webView, window: window, appearance: appearance)
+            self.whenSettled(webDocument.webView, appearance: appearance) {
+                self.capture(webDocument.webView, window: window, appearance: appearance)
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
             if !done { fail("timed out waiting for render (\(appearance))") }
+        }
+    }
+
+    /// Waits while the page finishes work after its first paint, such as colouring code (R9).
+    func whenSettled(_ webView: WKWebView, appearance: String, then: @escaping @MainActor () -> Void) {
+        webView.evaluateJavaScript("document.documentElement.dataset.ppPending ?? ''") { [self] result, _ in
+            MainActor.assumeIsolated {
+                if (result as? String ?? "").isEmpty {
+                    if let settled = self.settledAt {
+                        let ms = Int(settled.timeIntervalSince(self.started) * 1000)
+                        print("\(appearance): code coloured after \(ms) ms")
+                        self.settledAt = nil
+                    }
+                    return then()
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+                    MainActor.assumeIsolated {
+                        self.settledAt = Date()
+                        self.whenSettled(webView, appearance: appearance, then: then)
+                    }
+                }
+            }
         }
     }
 

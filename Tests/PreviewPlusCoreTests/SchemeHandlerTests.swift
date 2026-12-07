@@ -67,6 +67,33 @@ import UniformTypeIdentifiers
         #expect(get("viewer://document").http.statusCode == 403)
     }
 
+    /// R19: the page's meta policy and the header policy say the same, so neither can drift
+    /// into allowing more. frame-ancestors only works as a header.
+    @Test func metaPolicyMatchesHeaderPolicy() throws {
+        let page = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("web/src/markdown/index.html")
+        let html = try String(contentsOf: page, encoding: .utf8)
+        let meta = try #require(html.firstMatch(of: /http-equiv="Content-Security-Policy" content="([^"]+)"/)).1
+        let header = content.contentSecurityPolicy.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(meta.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+                == header.filter { !$0.hasPrefix("frame-ancestors") })
+        #expect(html.contains(#"<meta http-equiv="x-dns-prefetch-control" content="off">"#))
+    }
+
+    @Test func pagesTurnOffDNSPrefetchAndSniffing() {
+        let r = get("viewer://app/markdown/index.html")
+        #expect(r.http.value(forHTTPHeaderField: "X-DNS-Prefetch-Control") == "off")
+        #expect(r.http.value(forHTTPHeaderField: "X-Content-Type-Options") == "nosniff")
+    }
+
+    /// R20: images are read with the same guards as the document.
+    @Test func refusesOversizedImages() {
+        var small = content
+        small.maxResourceBytes = 3
+        #expect(get("viewer://resource/pic.png").http.statusCode == 200)
+        #expect(get("viewer://resource/pic.png", content: small).http.statusCode == 404)
+    }
+
     @Test func refusesNonRegularDocuments() {
         let dir = WebDocumentContent(fileURL: doc.deletingLastPathComponent(), resourceTypes: [.image])
         #expect(get("viewer://document", content: dir).http.statusCode == 404)

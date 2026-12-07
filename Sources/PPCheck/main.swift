@@ -178,9 +178,19 @@ final class Checks {
         try? await Task.sleep(for: .milliseconds(150))
         let top = Double(await js(f.view, "document.getElementById('beta').getBoundingClientRect().top")) ?? -1
         expect(top >= 0 && top < 40, "a contents entry scrolls to its heading (top \(Int(top)) px)")
-        try? await Task.sleep(for: .milliseconds(150))
-        expect(await js(f.view, "document.querySelector('nav.pp-toc a[aria-current]')?.getAttribute('href') ?? ''") == "#beta",
-               "the current section is highlighted")
+        // The highlight follows scrolling on the next animation frame, which WebKit pauses while
+        // the page is hidden, for example while the screen is locked.
+        var current = ""
+        for _ in 0..<20 where current != "#beta" {
+            try? await Task.sleep(for: .milliseconds(100))
+            current = await js(f.view, "document.querySelector('nav.pp-toc a[aria-current]')?.getAttribute('href') ?? ''")
+        }
+        let visibility = await js(f.view, "document.visibilityState")
+        if current != "#beta" && visibility == "hidden" {
+            print("  skip the current section is highlighted: the page is hidden (screen locked?), so animation frames are paused")
+        } else {
+            expect(current == "#beta", "the current section is highlighted ('\(current)')")
+        }
 
         UserDefaults.standard.removeObject(forKey: ViewerWebView.tocWidthDefaultsKey)
         _ = await js(f.view, """
@@ -244,6 +254,7 @@ final class Checks {
             try await diagramChecks()
             try await viewControlChecks()
             try await m2Checks()
+            try await m4Checks()
 
             print("reload follows a moved file")
             let m = try open("first")
