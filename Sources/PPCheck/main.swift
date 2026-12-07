@@ -96,7 +96,7 @@ final class Checks {
 
     func viewOptionChecks() async throws {
         print("markdown: table of contents, full width, wide tables")
-        for key in ["ViewerFullWidth", "ViewerShowTableOfContents"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in ["ViewerFullWidth", "ViewerShowTableOfContents", "ViewerTableOfContentsWidth"] { UserDefaults.standard.removeObject(forKey: key) }
         let filler = String(repeating: "Filler paragraph.\n\n", count: 40)
         let wide = "| " + (1...14).map { "column \($0)" }.joined(separator: " | ") + " |\n|"
             + String(repeating: "---|", count: 14) + "\n| " + (1...14).map { "value-\($0)-xxxxxxxx" }.joined(separator: " | ") + " |\n"
@@ -121,6 +121,22 @@ final class Checks {
         expect(await js(f.view, "document.querySelector('nav.pp-toc a[aria-current]')?.getAttribute('href') ?? ''") == "#beta",
                "the current section is highlighted")
 
+        UserDefaults.standard.removeObject(forKey: ViewerWebView.tocWidthDefaultsKey)
+        _ = await js(f.view, """
+            (() => { const h = document.querySelector('.pp-toc-resizer');
+              const e = (type, x) => h.dispatchEvent(new PointerEvent(type, { clientX: x, button: 0, pointerId: 1, bubbles: true }));
+              e('pointerdown', 270); e('pointermove', 340); e('pointermove', 400); e('pointerup', 400); return 0; })()
+            """)
+        try? await Task.sleep(for: .milliseconds(200))
+        let navWidth = Double(await js(f.view, "document.querySelector('nav.pp-toc').getBoundingClientRect().width")) ?? 0
+        let stored = UserDefaults.standard.double(forKey: ViewerWebView.tocWidthDefaultsKey)
+        expect(navWidth == 400 && stored == 400, "dragging the sidebar edge resizes it and remembers the width (\(Int(navWidth)) px, stored \(Int(stored)))")
+        _ = await js(f.view, "document.querySelector('.pp-toc-resizer').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); 0")
+        try? await Task.sleep(for: .milliseconds(200))
+        let reset = Double(await js(f.view, "document.querySelector('nav.pp-toc').getBoundingClientRect().width")) ?? 0
+        expect(reset == 270 && UserDefaults.standard.object(forKey: ViewerWebView.tocWidthDefaultsKey) == nil,
+               "double-clicking the edge restores the default width (\(Int(reset)) px)")
+
         let tableFits = await js(f.view, """
             (() => { const w = document.querySelector('.table-wrap'), b = document.querySelector('.markdown-body');
               const s = getComputedStyle(b); const right = b.getBoundingClientRect().right - parseFloat(s.paddingRight);
@@ -139,7 +155,7 @@ final class Checks {
         try? await Task.sleep(for: .milliseconds(200))
         expect(await js(f.view, "getComputedStyle(document.querySelector('nav.pp-toc')).display") == "none",
                "Show Table of Contents hides it again")
-        for key in ["ViewerFullWidth", "ViewerShowTableOfContents"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in ["ViewerFullWidth", "ViewerShowTableOfContents", "ViewerTableOfContentsWidth"] { UserDefaults.standard.removeObject(forKey: key) }
         f.window.orderOut(nil)
     }
 

@@ -148,6 +148,12 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
                 }
             }
             onRendered?()
+        case "tocWidth":
+            // The page clamps the width; 0 means back to the default.
+            let width = (message["width"] as? Double) ?? 0
+            if width > 0 { UserDefaults.standard.set(min(max(width, 120), 800), forKey: Self.tocWidthDefaultsKey) }
+            else { UserDefaults.standard.removeObject(forKey: Self.tocWidthDefaultsKey) }
+            NotificationCenter.default.post(name: Self.viewOptionsChanged, object: nil)
         case "openLink":
             if let href = message["href"] as? String {
                 LinkRouter.open(LinkRouter.destination(forHref: href, documentURL: documentURL))
@@ -223,10 +229,18 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
 
     private static let viewOptionsChanged = Notification.Name("PPViewerOptionsChanged")
 
+    /// Width of the table of contents in CSS pixels, set by dragging its edge. Absent = default.
+    public static let tocWidthDefaultsKey = "ViewerTableOfContentsWidth"
+
     private static func viewOptionsJS() -> String {
-        ViewOption.allCases
+        let classes = ViewOption.allCases
             .map { "document.documentElement.classList.toggle('\($0.className)', \($0.isOn));" }
             .joined()
+        let width = UserDefaults.standard.double(forKey: tocWidthDefaultsKey)
+        let style = width > 0
+            ? "document.documentElement.style.setProperty('--pp-sidebar-width', '\(Int(width))px');"
+            : "document.documentElement.style.removeProperty('--pp-sidebar-width');"
+        return classes + style
     }
 
     /// As a document-start script the classes also hold after WebKit reloads the page, for

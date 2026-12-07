@@ -63,9 +63,10 @@ does not register it as a second copy next to the installed one.
 - **Table of contents sidebar** (View > Show Table of Contents, ⌃⌘S), built from h1–h4, with
   foldable sections and the current section highlighted. The spec put an outline sidebar after
   M6; the owner asked for it now. On by default; hidden for documents with fewer than two
-  headings and in windows narrower than 720 px.
+  headings and in windows narrower than 720 px. Drag its right edge to resize it (160 px up to
+  half the window); double-click the edge for the default width.
 - View options are app-wide and remembered (UserDefaults `ViewerFullWidth`,
-  `ViewerShowTableOfContents`, `ViewerPageZoom`). The shell only sets a class on the page
+  `ViewerShowTableOfContents`, `ViewerTableOfContentsWidth`, `ViewerPageZoom`). The shell only sets a class on the page
   (`pp-full-width`, `pp-show-toc`); the page's CSS and script decide what it means.
 - **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
   checkboxes until a ticked box is hard to see.

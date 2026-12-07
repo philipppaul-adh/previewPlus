@@ -290,6 +290,8 @@
    html.pp-show-toc and the document has at least two headings (html.pp-has-toc); hidden in
    narrow windows, where it would crowd the text. */
 .pp-toc { display: none; }
+/* The width in use: the stored or dragged width, kept between 160 px and half the window. */
+html { --pp-toc-width: clamp(160px, var(--pp-sidebar-width), max(160px, min(640px, 50vw))); }
 @media (min-width: 720px) {
   html.pp-show-toc.pp-has-toc .pp-toc {
     display: block;
@@ -297,7 +299,7 @@
     top: 0;
     bottom: 0;
     left: 0;
-    width: var(--pp-sidebar-width);
+    width: var(--pp-toc-width);
     box-sizing: border-box;
     padding: calc(var(--pp-space) * 1.25) calc(var(--pp-space) * 0.6) var(--pp-space);
     overflow-y: auto;
@@ -307,8 +309,33 @@
     background: var(--pp-bg-secondary);
     border-right: 1px solid var(--pp-border-muted);
   }
-  html.pp-show-toc.pp-has-toc body { padding-left: var(--pp-sidebar-width); }
+  html.pp-show-toc.pp-has-toc body { padding-left: var(--pp-toc-width); }
+  /* Drag handle on the sidebar's right edge; the page script sets --pp-sidebar-width. */
+  html.pp-show-toc.pp-has-toc .pp-toc-resizer {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--pp-toc-width) - 3px);
+    width: 7px;
+    z-index: 1;
+    cursor: col-resize;
+  }
 }
+.pp-toc-resizer { display: none; }
+.pp-toc-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 3px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.pp-toc-resizer:hover::after,
+html.pp-resizing .pp-toc-resizer::after { background: var(--pp-accent-soft); }
+html.pp-resizing, html.pp-resizing * { cursor: col-resize !important; user-select: none !important; }
 .pp-toc-title {
   margin: 0 0 calc(var(--pp-space) * 0.6) calc(var(--pp-space) * 0.5);
   font-size: 0.75rem;

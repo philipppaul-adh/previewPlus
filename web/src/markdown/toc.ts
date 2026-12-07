@@ -1,5 +1,6 @@
 // Draws the table of contents sidebar and keeps it in step with the document. The shell's View >
 // Show Table of Contents sets `html.pp-show-toc`; CSS shows or hides the sidebar from that class.
+import { host } from '../shared/host.ts';
 import { buildOutline, countNodes, type Heading, type OutlineNode } from './outline.ts';
 
 const collapsed = new Set<string>(); // heading ids whose entries are folded; kept across reloads
@@ -14,8 +15,59 @@ function sidebar(): HTMLElement {
     nav.setAttribute('aria-label', 'Table of contents');
     nav.addEventListener('click', onToggleClick);
     document.body.prepend(nav);
+    nav.after(resizer());
   }
   return nav;
+}
+
+// Sidebar width: dragged on the handle, kept app-wide by the shell (it sets --pp-sidebar-width on
+// <html> before the page loads). Double-click the handle to return to the default width.
+const MIN_WIDTH = 160;
+const MAX_WIDTH = 640;
+
+/** At least 160 px; at most 640 px or half the window, so the text keeps room. */
+function clampSidebarWidth(width: number, viewWidth: number): number {
+  const max = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, viewWidth / 2));
+  return Math.round(Math.min(Math.max(width, MIN_WIDTH), max));
+}
+
+function resizer(): HTMLElement {
+  const handle = document.createElement('div');
+  handle.className = 'pp-toc-resizer';
+  handle.setAttribute('role', 'separator');
+  handle.setAttribute('aria-orientation', 'vertical');
+  handle.setAttribute('aria-label', 'Resize table of contents');
+  const root = document.documentElement;
+  let dragging = false;
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    dragging = true;
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // synthetic events have no live pointer to capture
+    }
+    root.classList.add('pp-resizing');
+  });
+  handle.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    root.style.setProperty('--pp-sidebar-width', `${clampSidebarWidth(event.clientX, innerWidth)}px`);
+  });
+  const finish = () => {
+    if (!dragging) return;
+    dragging = false;
+    root.classList.remove('pp-resizing');
+    const width = parseFloat(root.style.getPropertyValue('--pp-sidebar-width'));
+    if (width > 0) host.post({ type: 'tocWidth', width });
+  };
+  handle.addEventListener('pointerup', finish);
+  handle.addEventListener('pointercancel', finish);
+  handle.addEventListener('dblclick', () => {
+    root.style.removeProperty('--pp-sidebar-width');
+    host.post({ type: 'tocWidth', width: 0 });
+  });
+  return handle;
 }
 
 /** Rebuilds the sidebar from the headings now in `root`. Call after every render. */
