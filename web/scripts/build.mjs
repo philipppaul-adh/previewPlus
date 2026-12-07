@@ -37,7 +37,7 @@ const viewer = await build({
   target: 'safari17',
   minify: !watch,
   sourcemap: watch ? 'inline' : false,
-  legalComments: 'none', // the licences go into THIRD_PARTY_LICENSES.txt instead
+  legalComments: 'external', // collected into THIRD_PARTY_LICENSES.txt below
   metafile: true,
   logLevel: 'warning',
 });
@@ -52,7 +52,7 @@ const quickLook = await build({
   format: 'iife',
   target: 'safari17',
   minify: !watch,
-  legalComments: 'none', // the licences go into THIRD_PARTY_LICENSES.txt instead
+  legalComments: 'external', // collected into THIRD_PARTY_LICENSES.txt below
   metafile: true,
   logLevel: 'warning',
 });
@@ -70,7 +70,26 @@ for (const [from, to] of [
   await cp(path.join(root, from), path.join(dist, to));
 }
 await writeFile(path.join(dist, 'THIRD_PARTY_LICENSES.txt'),
-  await thirdPartyLicenses([viewer.metafile, quickLook.metafile]));
+  await thirdPartyLicenses([viewer.metafile, quickLook.metafile]) + await sourceNotices(dist));
+
+/**
+ * The license comments esbuild found in the bundled source files (legalComments: 'external'),
+ * merged and with the .LEGAL.txt files removed. They carry notices that a package's own licence
+ * file can miss, such as code it copied from another project with its copyright line.
+ */
+async function sourceNotices(dir) {
+  const entries = new Set();
+  for (const name of await readdir(dir, { recursive: true })) {
+    if (!name.endsWith('.LEGAL.txt')) continue;
+    const file = path.join(dir, name);
+    const text = (await readFile(file, 'utf8')).replace(/^Bundled license information:\s*/, '');
+    for (const entry of text.split(/\n\s*\n(?=\S)/)) if (entry.trim()) entries.add(entry.trim());
+    await rm(file);
+  }
+  if (entries.size === 0) return '';
+  return `\n${'='.repeat(72)}\n\nNotices in the bundled source files\n${'-'.repeat(72)}\n\n`
+    + `${[...entries].sort().join('\n\n')}\n`;
+}
 
 /**
  * The licence texts of every npm package whose code went into a bundle. MIT, BSD, ISC and Apache

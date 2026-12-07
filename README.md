@@ -5,7 +5,8 @@ A fast, read-only Markdown viewer for macOS. Spec: [docs/intend.md](docs/intend.
 ## Requirements
 
 - macOS 14 or later, Apple silicon
-- Command Line Tools (Xcode is not needed) and Node.js
+- Command Line Tools (Xcode is not needed) and Node.js 24 or later (the web tests run TypeScript
+  directly)
 
 ## Build, test, run
 
@@ -233,5 +234,6 @@ three test hooks: `ViewerWebView.onRequest` (every `viewer:` request), `isNetwor
 
 MIT, see [LICENSE](LICENSE). The app bundles npm packages under MIT, BSD, ISC and Apache 2.0
 licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md). The web build collects their licence texts
-into `THIRD_PARTY_LICENSES.txt`, which `build-app.sh` puts in the app's and the Quick Look
-extension's Resources; the build stops if a bundled package ships no licence file.
+and the license comments in their source files into `THIRD_PARTY_LICENSES.txt`, which
+`build-app.sh` puts in the app's and the Quick Look extension's Resources. The build stops if a
+bundled package ships no licence file.
