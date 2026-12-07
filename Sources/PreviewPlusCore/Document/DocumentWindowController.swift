@@ -53,6 +53,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window?.saveFrame(usingName: Self.frameName)
         watcher?.stop()
         watcher = nil
+        // D7: closing the last document quits the app.
+        ViewerDocumentController.terminateWhenIdle()
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {

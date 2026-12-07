@@ -52,7 +52,16 @@ does not register it as a second copy next to the installed one.
 - **Own stylesheet instead of github-markdown-css.** That stylesheet carries its own colour
   palette and would bypass R17's single variable set. `markdown.css` keeps its layout and
   spacing and takes every colour, font and size from `theme.css`.
-- **Wide tables and code blocks** may grow into the free space right of the reading column
-  before they scroll, so prose keeps about 70 characters per line (R15) without squeezing tables.
+- **Wider reading column than R15.** R15 asks for about 70 characters per line; the owner chose
+  a wider column with a cap: `--pp-measure: 60em` (960 px at the default size, scales with zoom).
+- **View > Use Full Width** (⇧⌘L) lets content span the window. Wide tables and code blocks
+  otherwise stay in the column and scroll sideways in their own box.
+- **Table of contents sidebar** (View > Show Table of Contents, ⌃⌘S), built from h1–h4, with
+  foldable sections and the current section highlighted. The spec put an outline sidebar after
+  M6; the owner asked for it now. On by default; hidden for documents with fewer than two
+  headings and in windows narrower than 720 px.
+- View options are app-wide and remembered (UserDefaults `ViewerFullWidth`,
+  `ViewerShowTableOfContents`, `ViewerPageZoom`). The shell only sets a class on the page
+  (`pp-full-width`, `pp-show-toc`); the page's CSS and script decide what it means.
 - **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
   checkboxes until a ticked box is hard to see.

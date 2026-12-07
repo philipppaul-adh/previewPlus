@@ -9,9 +9,10 @@
   --pp-font-size-code: 85%;
   --pp-line-height: 1.6;
   --pp-line-height-tight: 1.25;
-  --pp-measure: 32em;       /* R15: about 70 characters of body text per line */
+  --pp-measure: 60em;       /* max text width, 960 px at 16 px; wider than R15 by owner's choice */
   --pp-space: 16px;
   --pp-radius: 6px;
+  --pp-sidebar-width: 270px;
 
   --pp-bg: #ffffff;
   --pp-fg: #1f2328;
@@ -23,6 +24,9 @@
   --pp-link: #0969da;
   --pp-accent: #0969da;
 }
+
+/* View > Use Full Width: the shell sets this class; content then spans the window. */
+html.pp-full-width { --pp-measure: 100vw; }
 
 @media (prefers-color-scheme: dark) {
   :root {

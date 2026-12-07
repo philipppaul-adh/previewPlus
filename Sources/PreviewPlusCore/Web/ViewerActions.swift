@@ -10,4 +10,6 @@ import AppKit
     func viewerShowFind(_ sender: Any?)
     func viewerFindNext(_ sender: Any?)
     func viewerFindPrevious(_ sender: Any?)
+    func viewerToggleFullWidth(_ sender: Any?)
+    func viewerToggleTableOfContents(_ sender: Any?)
 }

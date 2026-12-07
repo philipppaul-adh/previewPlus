@@ -1,6 +1,7 @@
 // Page script for the Markdown view: renders the document and handles link clicks.
 import { host } from '../shared/host.ts';
 import { createMarkdown, render } from './render.ts';
+import { updateToc } from './toc.ts';
 
 const md = createMarkdown();
 
@@ -8,7 +9,9 @@ host.start({
   prepare: (source: string) => render(md, source).html,
   commit(prepared) {
     const root = document.querySelector<HTMLElement>('.markdown-body');
-    if (root) root.innerHTML = prepared as string; // safe: html is off, and the CSP blocks inline script
+    if (!root) return;
+    root.innerHTML = prepared as string; // safe: html is off, and the CSP blocks inline script
+    updateToc(root);
   },
 });
 

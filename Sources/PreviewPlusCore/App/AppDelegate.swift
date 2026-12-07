@@ -11,9 +11,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         NSApp.mainMenu = MainMenu.build(appDelegate: self)
     }
 
-    /// D7: no windows means no reason to stay in memory.
+    /// D7 (quit when nothing is open) is handled by ViewerDocumentController.terminateWhenIdle.
+    /// AppKit's rule would also fire when the Open panel closes, before the chosen file opens.
     public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
     }
 
     /// Launched (or re-activated) without a file: a viewer has no "Untitled", so show Open instead.

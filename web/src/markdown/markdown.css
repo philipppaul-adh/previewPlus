@@ -3,12 +3,11 @@
 
 .markdown-body {
   box-sizing: border-box;
-  max-width: var(--pp-column); /* R15: centred reading column */
+  max-width: calc(var(--pp-measure) + 2 * var(--pp-pad-x)); /* centred column */
   margin: 0 auto;
   padding: calc(var(--pp-space) * 2) var(--pp-pad-x) calc(var(--pp-space) * 4);
   overflow-wrap: break-word;
   --pp-pad-x: clamp(var(--pp-space), 5vw, calc(var(--pp-space) * 3));
-  --pp-column: calc(var(--pp-measure) + 2 * var(--pp-pad-x));
 }
 
 .markdown-body > :first-child { margin-top: 0 !important; }
@@ -159,17 +158,8 @@
   border-radius: 0;
 }
 
-/* Wide tables and code blocks scroll in their own box. At the top level they start at the
-   column's left edge and may first grow into the free space to its right, up to the window edge;
-   nested in a list or quote they stay inside the column. */
+/* Wide tables and code blocks stay inside the column and scroll sideways in their own box. */
 .markdown-body .table-wrap { max-width: 100%; overflow-x: auto; }
-.markdown-body > .table-wrap,
-.markdown-body > pre {
-  box-sizing: border-box;
-  width: max-content;
-  min-width: 100%;
-  max-width: calc(100vw - max(0px, (100vw - var(--pp-column)) / 2) - 2 * var(--pp-pad-x));
-}
 .markdown-body td.nowrap { white-space: nowrap; }
 .markdown-body table {
   border-spacing: 0;
@@ -220,3 +210,74 @@
 /* Superscripts and subscripts must not push lines apart. */
 .markdown-body sup,
 .markdown-body sub { line-height: 0; }
+
+/* Table of contents sidebar. Shown when the shell sets html.pp-show-toc and the document has at least
+   two headings (html.pp-has-toc); hidden in narrow windows, where it would crowd the text. */
+.pp-toc { display: none; }
+@media (min-width: 720px) {
+  html.pp-show-toc.pp-has-toc .pp-toc {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--pp-sidebar-width);
+    box-sizing: border-box;
+    padding: calc(var(--pp-space) * 1.5) calc(var(--pp-space) / 2) var(--pp-space);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    background: var(--pp-surface);
+    border-right: 1px solid var(--pp-border-muted);
+  }
+  html.pp-show-toc.pp-has-toc body { padding-left: var(--pp-sidebar-width); }
+}
+.pp-toc-title {
+  margin: 0 0 calc(var(--pp-space) / 2) calc(var(--pp-space) / 2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-fg-muted);
+}
+.pp-toc ul { margin: 0; padding: 0; list-style: none; }
+.pp-toc ul ul { padding-left: 0.9rem; }
+.pp-toc li.collapsed > ul { display: none; }
+.pp-toc-row { display: flex; align-items: flex-start; }
+.pp-toc-toggle,
+.pp-toc-spacer {
+  flex: none;
+  width: 1rem;
+  height: 1.6em;
+}
+.pp-toc-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pp-fg-muted);
+  font: inherit;
+  cursor: default;
+}
+.pp-toc-toggle::before {
+  content: "";
+  display: inline-block;
+  border-style: solid;
+  border-width: 0.3em 0 0.3em 0.42em; /* a small triangle pointing right */
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 0.12s;
+}
+.pp-toc-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+.pp-toc a {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25em 0.4em;
+  border-radius: calc(var(--pp-radius) / 1.5);
+  color: var(--pp-fg);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-toc a:hover { background: var(--pp-surface-code); }
+.pp-toc a[aria-current] { color: var(--pp-link); font-weight: 600; }

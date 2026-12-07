@@ -46,6 +46,7 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         configuration.preferences.isFraudulentWebsiteWarningEnabled = false  // would query a server
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true  // our bundled script only (CSP)
         configuration.suppressesIncrementalRendering = true
+        configuration.userContentController.addUserScript(Self.viewOptionsScript())
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = false
@@ -63,6 +64,11 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         configuration.userContentController.add(proxy, name: "previewPlus")
 
         layoutViews()
+
+        // View options are app-wide; every open view follows a change.
+        NotificationCenter.default.addObserver(forName: Self.viewOptionsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyViewOptions() }
+        }
 
         NetworkBlocker.ruleList { [weak self] list in
             guard let self else { return }
@@ -199,6 +205,51 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         setZoom(1)
     }
 
+    // MARK: - View options (full width, table of contents)
+
+    /// App-wide view settings. Each one sets a class on the page's root element; the page's CSS
+    /// and script decide what it means, so the shell stays format-neutral.
+    enum ViewOption: CaseIterable {
+        case fullWidth, tableOfContents
+
+        var className: String { self == .fullWidth ? "pp-full-width" : "pp-show-toc" }
+        var defaultsKey: String { self == .fullWidth ? "ViewerFullWidth" : "ViewerShowTableOfContents" }
+        var defaultValue: Bool { self == .tableOfContents }
+
+        var isOn: Bool {
+            UserDefaults.standard.object(forKey: defaultsKey) as? Bool ?? defaultValue
+        }
+    }
+
+    private static let viewOptionsChanged = Notification.Name("PPViewerOptionsChanged")
+
+    private static func viewOptionsJS() -> String {
+        ViewOption.allCases
+            .map { "document.documentElement.classList.toggle('\($0.className)', \($0.isOn));" }
+            .joined()
+    }
+
+    /// As a document-start script the classes also hold after WebKit reloads the page, for
+    /// example after a content-process crash.
+    private static func viewOptionsScript() -> WKUserScript {
+        WKUserScript(source: viewOptionsJS(), injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
+
+    private func toggle(_ option: ViewOption) {
+        UserDefaults.standard.set(!option.isOn, forKey: option.defaultsKey)
+        NotificationCenter.default.post(name: Self.viewOptionsChanged, object: nil)
+    }
+
+    private func applyViewOptions() {
+        let controller = webView.configuration.userContentController
+        controller.removeAllUserScripts()
+        controller.addUserScript(Self.viewOptionsScript())
+        webView.evaluateJavaScript(Self.viewOptionsJS() + "0")
+    }
+
+    public func viewerToggleFullWidth(_ sender: Any?) { toggle(.fullWidth) }
+    public func viewerToggleTableOfContents(_ sender: Any?) { toggle(.tableOfContents) }
+
     // MARK: - Find
 
     public func viewerShowFind(_ sender: Any?) {
@@ -238,6 +289,12 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
         case #selector(viewerZoomIn(_:)): return webView.pageZoom < Self.zoomSteps.last! - 0.001
         case #selector(viewerZoomOut(_:)): return webView.pageZoom > Self.zoomSteps.first! + 0.001
         case #selector(viewerActualSize(_:)): return abs(webView.pageZoom - 1) > 0.001
+        case #selector(viewerToggleFullWidth(_:)):
+            menuItem.state = ViewOption.fullWidth.isOn ? .on : .off
+            return true
+        case #selector(viewerToggleTableOfContents(_:)):
+            menuItem.state = ViewOption.tableOfContents.isOn ? .on : .off
+            return true
         default: return true
         }
     }

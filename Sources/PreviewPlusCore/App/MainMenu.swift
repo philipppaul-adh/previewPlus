@@ -66,6 +66,11 @@ enum MainMenu {
         zoomInAlt.allowsKeyEquivalentWhenHidden = true
         view.addItem(withTitle: "Zoom Out", action: #selector(ViewerActions.viewerZoomOut(_:)), keyEquivalent: "-")
         view.addItem(.separator())
+        // Content normally sits in a capped, centred column; this lets it use the whole window.
+        view.addItem(withTitle: "Show Table of Contents", action: #selector(ViewerActions.viewerToggleTableOfContents(_:)), keyEquivalent: "s")
+            .keyEquivalentModifierMask = [.command, .control]
+        view.addItem(withTitle: "Use Full Width", action: #selector(ViewerActions.viewerToggleFullWidth(_:)), keyEquivalent: "L")
+        view.addItem(.separator())
         view.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
             .keyEquivalentModifierMask = [.command, .control]
 

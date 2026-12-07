@@ -94,6 +94,55 @@ final class Checks {
         f.window.orderOut(nil)
     }
 
+    func viewOptionChecks() async throws {
+        print("markdown: table of contents, full width, wide tables")
+        for key in ["ViewerFullWidth", "ViewerShowTableOfContents"] { UserDefaults.standard.removeObject(forKey: key) }
+        let filler = String(repeating: "Filler paragraph.\n\n", count: 40)
+        let wide = "| " + (1...14).map { "column \($0)" }.joined(separator: " | ") + " |\n|"
+            + String(repeating: "---|", count: 14) + "\n| " + (1...14).map { "value-\($0)-xxxxxxxx" }.joined(separator: " | ") + " |\n"
+        let doc = "# Title\n\n## Alpha\n\n\(wide)\n\(filler)### Alpha one\n\n\(filler)## Beta\n\n\(filler)### Beta one\n\n\(filler)"
+        let f = try open(doc)
+        f.window.setContentSize(NSSize(width: 1600, height: 700))
+        _ = await wait(until: { f.renders() >= 1 })
+
+        let shown = await js(f.view, "getComputedStyle(document.querySelector('nav.pp-toc')).display")
+        let entries = await js(f.view, "document.querySelectorAll('nav.pp-toc a').length")
+        expect(shown == "block" && entries == "4", "table of contents shows by default (\(entries) entries)")
+
+        _ = await js(f.view, "document.querySelector('nav.pp-toc button[data-id=\"alpha\"]').click(); 0")
+        let folded = await js(f.view, "getComputedStyle(document.querySelector('nav.pp-toc a[href=\"#alpha-one\"]')).display === 'none' || document.querySelector('nav.pp-toc a[href=\"#alpha-one\"]').offsetParent === null")
+        expect(folded == "1" || folded == "true", "a section folds")
+
+        _ = await js(f.view, "document.querySelector('nav.pp-toc a[href=\"#beta\"]').click(); 0")
+        try? await Task.sleep(for: .milliseconds(150))
+        let top = Double(await js(f.view, "document.getElementById('beta').getBoundingClientRect().top")) ?? -1
+        expect(top >= 0 && top < 40, "a contents entry scrolls to its heading (top \(Int(top)) px)")
+        try? await Task.sleep(for: .milliseconds(150))
+        expect(await js(f.view, "document.querySelector('nav.pp-toc a[aria-current]')?.getAttribute('href') ?? ''") == "#beta",
+               "the current section is highlighted")
+
+        let tableFits = await js(f.view, """
+            (() => { const w = document.querySelector('.table-wrap'), b = document.querySelector('.markdown-body');
+              const s = getComputedStyle(b); const right = b.getBoundingClientRect().right - parseFloat(s.paddingRight);
+              return w.getBoundingClientRect().right <= right + 1 && w.scrollWidth > w.clientWidth; })()
+            """)
+        expect(tableFits == "1" || tableFits == "true", "a wide table stays in the column and scrolls")
+
+        let narrow = Double(await js(f.view, "document.querySelector('.markdown-body').getBoundingClientRect().width")) ?? 0
+        f.window.makeFirstResponder(f.view.webView)
+        _ = f.window.firstResponder?.tryToPerform(#selector(ViewerActions.viewerToggleFullWidth(_:)), with: nil)
+        try? await Task.sleep(for: .milliseconds(200))
+        let full = Double(await js(f.view, "document.querySelector('.markdown-body').getBoundingClientRect().width")) ?? 0
+        expect(narrow <= 1060 && full > 1250, "Use Full Width widens the column (\(Int(narrow)) → \(Int(full)) px)")
+
+        _ = f.window.firstResponder?.tryToPerform(#selector(ViewerActions.viewerToggleTableOfContents(_:)), with: nil)
+        try? await Task.sleep(for: .milliseconds(200))
+        expect(await js(f.view, "getComputedStyle(document.querySelector('nav.pp-toc')).display") == "none",
+               "Show Table of Contents hides it again")
+        for key in ["ViewerFullWidth", "ViewerShowTableOfContents"] { UserDefaults.standard.removeObject(forKey: key) }
+        f.window.orderOut(nil)
+    }
+
     func run() async {
         do {
             print("render, focus and menu actions")
@@ -114,6 +163,7 @@ final class Checks {
             f.window.orderOut(nil)
 
             try await markdownChecks()
+            try await viewOptionChecks()
 
             print("reload follows a moved file")
             let m = try open("first")
