@@ -43,7 +43,7 @@ export function headingAnchors(md: MarkdownIt): void {
       const slug = slugger.slug(plainText(inline));
       if (!slug) continue;
       open.attrSet('id', slug);
-      // A link that appears on hover, for copying the heading's address.
+      // A link that appears on hover; a click copies the heading's address (main.ts).
       const link = new state.Token('pp_heading_anchor', '', 0);
       link.attrSet('href', `#${slug}`);
       inline.children = [link, ...(inline.children ?? [])];

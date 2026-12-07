@@ -255,6 +255,7 @@ final class Checks {
             try await viewControlChecks()
             try await m2Checks()
             try await m4Checks()
+            try await readingToolsChecks()
 
             print("reload follows a moved file")
             let m = try open("first")

@@ -528,3 +528,112 @@ html.pp-resizing, html.pp-resizing * { cursor: col-resize !important; user-selec
     --pp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.9'/%3E%3Cpath d='M8 1.25v1.5M8 13.25v1.5M1.25 8h1.5M13.25 8h1.5M3.2 3.2l1.06 1.06M11.74 11.74l1.06 1.06M3.2 12.8l1.06-1.06M11.74 4.26l1.06-1.06'/%3E%3C/svg%3E");
   }
 }
+
+/* Copy button on code blocks: one button, placed at the top-right of the block under the pointer. */
+.pp-code-copy {
+  position: absolute;
+  z-index: 1;
+  transform: translateX(-100%);
+  padding: 2px 8px;
+  font: 500 0.75rem/1.4 var(--pp-font-body);
+  color: var(--pp-fg-muted);
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  cursor: default;
+}
+.pp-code-copy:hover { color: var(--pp-fg); border-color: var(--pp-fg-faint); }
+
+/* A short "Copied" note above whatever was clicked. */
+.pp-flash {
+  position: absolute;
+  z-index: 11; /* above the lightbox */
+  transform: translate(-50%, -100%);
+  padding: 2px 8px;
+  font: 500 0.75rem/1.4 var(--pp-font-body);
+  color: var(--pp-bg);
+  background: var(--pp-fg);
+  border-radius: var(--pp-radius);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pp-flash.pp-flash-on { opacity: 1; }
+
+/* Document stats at the foot of the table of contents, and task counts per section. */
+.pp-toc-stats {
+  margin: calc(var(--pp-space) * 0.8) calc(var(--pp-space) * 0.5) 0;
+  padding-top: calc(var(--pp-space) * 0.6);
+  border-top: 1px solid var(--pp-border);
+  font-size: 0.75rem;
+  color: var(--pp-fg-muted);
+}
+.pp-toc-stats:empty { display: none; }
+.pp-toc-tasks {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px 0 6px;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-fg-faint);
+}
+.pp-toc-tasks-done { color: var(--pp-accent); }
+
+/* Images and diagrams enlarge on click (lightbox.ts); images inside links open the link instead. */
+.markdown-body img:not(a img),
+.markdown-body .pp-mermaid > svg { cursor: zoom-in; }
+html.pp-lightbox-open, html.pp-lightbox-open body { overflow: hidden; }
+.pp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--pp-bg) 97%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  outline: none;
+}
+.pp-lightbox-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+}
+.pp-lightbox-stage.pp-dragging { cursor: grabbing; }
+.pp-lightbox-picture {
+  flex: none;
+  max-width: none;
+  transform-origin: center;
+  background: var(--pp-bg);
+  box-shadow: 0 0 0 1px var(--pp-border);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.pp-lightbox-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px;
+  font: 0.8125rem/1.4 var(--pp-font-body);
+}
+.pp-lightbox-bar button {
+  padding: 3px 10px;
+  font: inherit;
+  color: var(--pp-fg);
+  background: var(--pp-bg-secondary);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  cursor: default;
+}
+.pp-lightbox-bar button:hover { background: var(--pp-hover); }
+.pp-lightbox-zoom {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-fg-muted);
+}

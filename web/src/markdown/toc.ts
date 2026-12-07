@@ -90,8 +90,22 @@ export function updateToc(root: HTMLElement): void {
   const title = document.createElement('div');
   title.className = 'pp-toc-title';
   title.textContent = 'Contents';
-  nav.replaceChildren(title, list(outline));
+  footer = document.createElement('div');
+  footer.className = 'pp-toc-stats';
+  nav.replaceChildren(title, list(outline), footer);
   highlightCurrent();
+}
+
+let footer: HTMLElement | null = null;
+
+/** The line at the foot of the sidebar (stats-view.ts fills it), or null without a sidebar. */
+export function tocFooter(): HTMLElement | null {
+  return footer?.isConnected ? footer : null;
+}
+
+/** The sidebar entry for a heading id. */
+export function tocLink(id: string): HTMLAnchorElement | undefined {
+  return links.get(id);
 }
 
 function list(nodes: OutlineNode[]): HTMLUListElement {

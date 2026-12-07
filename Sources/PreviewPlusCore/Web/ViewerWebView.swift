@@ -174,8 +174,43 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
             if let href = message["href"] as? String {
                 LinkRouter.open(LinkRouter.destination(forHref: href, documentURL: documentURL))
             }
+        // Copying from the page (code blocks, heading links, the enlarged picture).
+        case "copy":
+            if let text = message["text"] as? String { PageClipboard.copyText(text) }
+        case "copySvg":
+            if let svg = message["svg"] as? String { PageClipboard.copySVG(svg) }
+        case "copyImageFile":
+            if let src = message["src"] as? String { PageClipboard.copyImageFile(src: src, content: schemeHandler.content) }
+        case "copyHeadingLink":
+            if let slug = message["slug"] as? String, !slug.isEmpty {
+                PageClipboard.copyText(PageClipboard.headingLink(
+                    fileURL: documentURL, slug: slug, text: message["text"] as? String ?? slug,
+                    markdown: message["markdown"] as? Bool ?? false))
+            }
+        case "copySnapshot":
+            copySnapshot(x: message["x"], y: message["y"], width: message["width"], height: message["height"])
         default:
             break
+        }
+    }
+
+    /// Copies what the view shows in a rectangle the page names in CSS pixels (the enlarged
+    /// diagram). The rectangle is clipped to the view, so the page can only copy what is on screen.
+    private func copySnapshot(x: Any?, y: Any?, width: Any?, height: Any?) {
+        guard let x = (x as? NSNumber)?.doubleValue, let y = (y as? NSNumber)?.doubleValue,
+              let width = (width as? NSNumber)?.doubleValue, let height = (height as? NSNumber)?.doubleValue
+        else { return }
+        let zoom = webView.pageZoom
+        let rect = CGRect(x: x * zoom, y: y * zoom, width: width * zoom, height: height * zoom)
+            .intersection(webView.bounds)
+        guard !rect.isNull, rect.width >= 1, rect.height >= 1 else { return }
+        let configuration = WKSnapshotConfiguration()
+        configuration.rect = rect
+        configuration.afterScreenUpdates = true
+        webView.takeSnapshot(with: configuration) { image, _ in
+            MainActor.assumeIsolated {
+                if let image { PageClipboard.copyImage(image) }
+            }
         }
     }
 

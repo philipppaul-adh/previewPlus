@@ -1,7 +1,11 @@
 // Page script for the Markdown view: renders the document and handles link clicks.
 import { host } from '../shared/host.ts';
+import { copy, flash } from './clipboard.ts';
+import { installCodeCopy } from './code-copy.ts';
 import { fillDiagrams } from './diagram-blocks.ts';
 import { codeLanguages, createMarkdown, parse, renderParsed, type Highlight } from './render.ts';
+import { closeLightbox, installLightbox } from './lightbox.ts';
+import { installSelectionCount, updateStats } from './stats-view.ts';
 import { updateToc } from './toc.ts';
 import { installViewControls } from './view-controls.ts';
 
@@ -38,9 +42,14 @@ host.start({
     const { html, colourLater } = prepared as Prepared;
     const root = document.querySelector<HTMLElement>('.markdown-body');
     if (!root) return;
+    closeLightbox();
     root.innerHTML = html; // safe: html is off, and the CSP blocks inline script
     updateToc(root);
     const run = ++generation;
+    // Stats wait until the page has shown, so a long document paints first.
+    setTimeout(() => {
+      if (run === generation) updateStats(root);
+    }, 0);
     if (colourLater) void colour(root, colourLater, run);
     else delete document.documentElement.dataset.ppPending;
   },
@@ -64,10 +73,20 @@ async function colour(root: HTMLElement, labels: Set<string>, run: number): Prom
 }
 
 installViewControls();
+installLightbox();
+installSelectionCount();
+const body = document.querySelector<HTMLElement>('.markdown-body');
+if (body) installCodeCopy(body);
 
 // Diagram colours are drawn into the SVG, so redraw when the appearance changes (R14).
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (hasDiagrams) void window.previewPlus?.reload();
+});
+
+// The # beside a heading explains itself on hover.
+document.addEventListener('mouseover', (event) => {
+  const anchor = (event.target as Element | null)?.closest?.('.markdown-body a.anchor');
+  if (anchor && !anchor.hasAttribute('title')) anchor.setAttribute('title', 'Copy link to this heading (⌥-click: as Markdown)');
 });
 
 // In-document links scroll (R8). Every other link goes to the shell, which opens it in the browser
@@ -78,6 +97,12 @@ document.addEventListener('click', (event) => {
   if (!link) return;
   event.preventDefault();
   const href = link.getAttribute('href') ?? '';
+  if (link.classList.contains('anchor') && href.startsWith('#')) {
+    // The # beside a heading copies a link to it; with Option, as a Markdown link.
+    const heading = link.parentElement;
+    copy.headingLink(heading?.id ?? href.slice(1), (heading?.textContent ?? '').trim(), event.altKey);
+    flash(link, event.altKey ? 'Markdown link copied' : 'Link copied');
+  }
   if (href.startsWith('#')) scrollToFragment(href.slice(1));
   else host.post({ type: 'openLink', href });
 });
