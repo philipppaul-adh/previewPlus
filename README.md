@@ -65,8 +65,11 @@ does not register it as a second copy next to the installed one.
   M6; the owner asked for it now. On by default; hidden for documents with fewer than two
   headings and in windows narrower than 720 px. Drag its right edge to resize it (160 px up to
   half the window); double-click the edge for the default width.
+- **View controls overlay.** The content's top-right corner holds two buttons: Use Full Width
+  and a light/dark switch. The switch sets View > Appearance (System, Light, Dark) for the
+  whole app; R14 asks to follow the system, which stays the default and is one menu click away.
 - View options are app-wide and remembered (UserDefaults `ViewerFullWidth`,
-  `ViewerShowTableOfContents`, `ViewerTableOfContentsWidth`, `ViewerPageZoom`). The shell only sets a class on the page
+  `ViewerShowTableOfContents`, `ViewerTableOfContentsWidth`, `ViewerPageZoom`, `ViewerAppearance`). The shell only sets a class on the page
   (`pp-full-width`, `pp-show-toc`); the page's CSS and script decide what it means.
 - **Mermaid diagrams now (R13), not in M6.** The owner asked for them early. ```` ```mermaid ````
   blocks draw with Mermaid 12 in strict security mode, in the theme colours, and redraw when

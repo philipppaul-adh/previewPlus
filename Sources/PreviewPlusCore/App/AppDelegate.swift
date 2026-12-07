@@ -8,6 +8,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         // The first controller created becomes NSDocumentController.shared. It must exist before
         // open-document events arrive.
         _ = ViewerDocumentController()
+        AppAppearance.apply()
         NSApp.mainMenu = MainMenu.build(appDelegate: self)
     }
 
@@ -49,7 +50,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValid
         DefaultAppHandler.confirmAndMakeDefault(for: RendererRegistry.all[sender.tag])
     }
 
+    /// View > Appearance; the item's tag is the index in AppAppearance.allCases.
+    @objc func setAppearance(_ sender: NSMenuItem) {
+        guard AppAppearance.allCases.indices.contains(sender.tag) else { return }
+        AppAppearance.set(AppAppearance.allCases[sender.tag])
+    }
+
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(setAppearance(_:)) {
+            menuItem.state = AppAppearance.allCases.firstIndex(of: AppAppearance.current) == menuItem.tag ? .on : .off
+            return true
+        }
         if menuItem.action == #selector(makeDefaultApp(_:)), RendererRegistry.all.indices.contains(menuItem.tag) {
             let isDefault = DefaultAppHandler.isDefault(for: RendererRegistry.all[menuItem.tag])
             menuItem.state = isDefault ? .on : .off

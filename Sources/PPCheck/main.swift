@@ -94,6 +94,41 @@ final class Checks {
         f.window.orderOut(nil)
     }
 
+    func viewControlChecks() async throws {
+        print("markdown: view controls overlay")
+        UserDefaults.standard.removeObject(forKey: "ViewerFullWidth")
+        AppAppearance.set(.light)
+        let f = try open("# Controls\n\ntext\n")
+        _ = await wait(until: { f.renders() >= 1 })
+        let place = await js(f.view, """
+            (() => { const b = document.querySelector('.pp-view-controls'), r = b.getBoundingClientRect();
+              return innerWidth - r.right < 30 && r.top < 30 && getComputedStyle(b).position === 'fixed'; })()
+            """)
+        expect(place == "1" || place == "true", "the view controls sit in the top-right corner")
+
+        _ = await js(f.view, "document.querySelector('.pp-control-width').click(); 0")
+        try? await Task.sleep(for: .milliseconds(200))
+        let pressed = await js(f.view, "document.querySelector('.pp-control-width').getAttribute('aria-pressed')")
+        let full = await js(f.view, "document.documentElement.classList.contains('pp-full-width')")
+        expect(pressed == "true" && (full == "1" || full == "true") && UserDefaults.standard.bool(forKey: "ViewerFullWidth"),
+               "the full-width button turns Use Full Width on")
+
+        let light = await js(f.view, "getComputedStyle(document.body).backgroundColor")
+        _ = await js(f.view, "document.querySelector('.pp-control-theme').click(); 0")
+        var dark = light
+        for _ in 0..<50 where dark == light {
+            try? await Task.sleep(for: .milliseconds(100))
+            dark = await js(f.view, "getComputedStyle(document.body).backgroundColor")
+        }
+        let title = await js(f.view, "document.querySelector('.pp-control-theme').title")
+        expect(light == "rgb(255, 255, 255)" && dark == "rgb(30, 30, 30)" && AppAppearance.current == .dark
+               && title == "Switch to Light Mode", "the theme button switches the app to dark (\(light) → \(dark), \(title))")
+
+        AppAppearance.set(.system)
+        UserDefaults.standard.removeObject(forKey: "ViewerFullWidth")
+        f.window.orderOut(nil)
+    }
+
     func diagramChecks() async throws {
         print("markdown: Mermaid diagrams")
         let f = try open("# Diagram\n\n```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```\n\n```mermaid\nflowchart LR\n  A -->\n```\n")
@@ -207,6 +242,7 @@ final class Checks {
             try await markdownChecks()
             try await viewOptionChecks()
             try await diagramChecks()
+            try await viewControlChecks()
 
             print("reload follows a moved file")
             let m = try open("first")

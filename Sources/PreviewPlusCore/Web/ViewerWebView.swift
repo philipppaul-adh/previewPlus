@@ -148,6 +148,11 @@ public final class ViewerWebView: NSView, ViewerActions, NSMenuItemValidation {
                 }
             }
             onRendered?()
+        // The page's own view controls (top-right overlay).
+        case "toggleFullWidth":
+            toggle(.fullWidth)
+        case "toggleAppearance":
+            AppAppearance.toggle()
         case "tocWidth":
             // The page clamps the width; 0 means back to the default.
             let width = (message["width"] as? Double) ?? 0

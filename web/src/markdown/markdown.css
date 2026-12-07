@@ -420,3 +420,58 @@ html.pp-resizing, html.pp-resizing * { cursor: col-resize !important; user-selec
   text-align: start;
 }
 .markdown-body .pp-mermaid-source { text-align: start; }
+
+/* View controls: a small toolbar overlaid on the content's top-right corner. Quiet until the
+   pointer reaches it. */
+.pp-view-controls {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--pp-border-muted);
+  border-radius: var(--pp-radius-large);
+  background: color-mix(in srgb, var(--pp-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+.pp-view-controls:hover { opacity: 1; }
+.pp-control {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-radius);
+  background: none;
+  color: var(--pp-fg-muted);
+  cursor: default;
+}
+.pp-control:hover { background: var(--pp-hover); color: var(--pp-fg); }
+.pp-control[aria-pressed="true"] { background: var(--pp-accent-soft); color: var(--pp-accent); }
+.pp-control:focus-visible { outline: 2px solid var(--pp-accent); outline-offset: -2px; }
+.pp-control::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: var(--pp-icon) center / contain no-repeat;
+}
+/* Arrows out to two edges. */
+.pp-control-width {
+  --pp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.75 3v10M14.25 3v10M4.5 8h7M6.5 5.75 4.25 8l2.25 2.25M9.5 5.75 11.75 8 9.5 10.25'/%3E%3C/svg%3E");
+}
+/* A moon in light mode (switch to dark), a sun in dark mode (switch to light). */
+.pp-control-theme {
+  --pp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  .pp-control-theme {
+    --pp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='2.9'/%3E%3Cpath d='M8 1.25v1.5M8 13.25v1.5M1.25 8h1.5M13.25 8h1.5M3.2 3.2l1.06 1.06M11.74 11.74l1.06 1.06M3.2 12.8l1.06-1.06M11.74 4.26l1.06-1.06'/%3E%3C/svg%3E");
+  }
+}

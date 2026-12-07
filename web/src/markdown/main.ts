@@ -3,6 +3,7 @@ import { host } from '../shared/host.ts';
 import { fillDiagrams } from './diagram-blocks.ts';
 import { createMarkdown, render } from './render.ts';
 import { updateToc } from './toc.ts';
+import { installViewControls } from './view-controls.ts';
 
 const md = createMarkdown();
 let hasDiagrams = false;
@@ -27,6 +28,8 @@ host.start({
     updateToc(root);
   },
 });
+
+installViewControls();
 
 // Diagram colours are drawn into the SVG, so redraw when the appearance changes (R14).
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {

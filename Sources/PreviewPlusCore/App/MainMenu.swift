@@ -70,6 +70,13 @@ enum MainMenu {
         view.addItem(withTitle: "Show Table of Contents", action: #selector(ViewerActions.viewerToggleTableOfContents(_:)), keyEquivalent: "s")
             .keyEquivalentModifierMask = [.command, .control]
         view.addItem(withTitle: "Use Full Width", action: #selector(ViewerActions.viewerToggleFullWidth(_:)), keyEquivalent: "L")
+        let appearance = NSMenu(title: "Appearance")
+        for (index, mode) in AppAppearance.allCases.enumerated() {
+            let item = appearance.addItem(withTitle: mode.title, action: #selector(AppDelegate.setAppearance(_:)), keyEquivalent: "")
+            item.target = appDelegate
+            item.tag = index
+        }
+        view.addItem(withTitle: "Appearance", action: nil, keyEquivalent: "").submenu = appearance
         view.addItem(.separator())
         view.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
             .keyEquivalentModifierMask = [.command, .control]
