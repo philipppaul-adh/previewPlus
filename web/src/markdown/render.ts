@@ -6,6 +6,7 @@ import { parseProperties, splitFrontMatter, type PropertyValue } from './front-m
 import { headingAnchors } from './heading-anchors.ts';
 import { taskLists } from './task-lists.ts';
 import { localImages } from './images.ts';
+import { diagramBlocks, type DiagramEnv } from './diagram-blocks.ts';
 
 export type RenderOptions = {
   /** Fenced code highlighter (R9, M4). Returns HTML, or '' to fall back to escaped text. */
@@ -21,19 +22,22 @@ export function createMarkdown(options: RenderOptions = {}): Markdown {
   });
   // linkify-it 6 finds www. addresses only with fuzzy matching on; gfmAutolinksOnly trims the rest.
   md.linkify.set({ fuzzyLink: true, fuzzyEmail: true });
-  md.use(footnote).use(taskLists).use(headingAnchors).use(localImages);
+  md.use(footnote).use(taskLists).use(headingAnchors).use(localImages).use(diagramBlocks);
   md.core.ruler.after('linkify', 'pp_gfm_autolinks', gfmAutolinksOnly);
   md.core.ruler.push('pp_table_cells', markShortCells);
   md.core.ruler.push('pp_table_wrap', wrapTables);
   return md;
 }
 
-export type Rendered = { html: string };
+/** `diagrams` holds the source of each Mermaid block, in order, for fillDiagrams. */
+export type Rendered = { html: string; diagrams: string[] };
 
 export function render(md: Markdown, source: string): Rendered {
   const { frontMatter, body } = splitFrontMatter(source);
   const head = frontMatter === null ? '' : renderFrontMatter(md, frontMatter);
-  return { html: head + md.render(body) };
+  const env: DiagramEnv = {};
+  const html = head + md.render(body, env);
+  return { html, diagrams: env.diagrams ?? [] };
 }
 
 /** R10: never body text. Simple pairs show as a properties table, anything else as raw text. */

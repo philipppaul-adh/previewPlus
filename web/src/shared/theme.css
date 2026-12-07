@@ -29,6 +29,7 @@
   --pp-hover: #00000010;
   --pp-accent: #7458e8;
   --pp-accent-soft: #7458e826;     /* selection, active entries */
+  --pp-accent-surface: #eeeafd;    /* solid accent tint: diagram nodes */
   --pp-link: var(--pp-accent);
 }
 
@@ -49,6 +50,7 @@ html.pp-full-width { --pp-measure: 100vw; }
     --pp-hover: #ffffff12;
     --pp-accent: #9a8af5;
     --pp-accent-soft: #9a8af533;
+    --pp-accent-surface: #2f2a45;
   }
 }
 

@@ -68,5 +68,11 @@ does not register it as a second copy next to the installed one.
 - View options are app-wide and remembered (UserDefaults `ViewerFullWidth`,
   `ViewerShowTableOfContents`, `ViewerTableOfContentsWidth`, `ViewerPageZoom`). The shell only sets a class on the page
   (`pp-full-width`, `pp-show-toc`); the page's CSS and script decide what it means.
+- **Mermaid diagrams now (R13), not in M6.** The owner asked for them early. ```` ```mermaid ````
+  blocks draw with Mermaid 12 in strict security mode, in the theme colours, and redraw when
+  the appearance changes. The library is a separate chunk that loads only for documents with a
+  diagram. A broken diagram shows Mermaid's error above its source. Mermaid 12's default ELK
+  layout is left out for its licence; diagrams use the classic dagre layout. See THIRD_PARTY.md,
+  which also records D3's ISC licence as a deviation.
 - **Task list checkboxes** are drawn spans, not disabled `<input>`s: WebKit greys out disabled
   checkboxes until a ticked box is hard to see.

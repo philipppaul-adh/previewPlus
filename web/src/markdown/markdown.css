@@ -403,3 +403,20 @@ html.pp-resizing, html.pp-resizing * { cursor: col-resize !important; user-selec
 }
 .pp-toc a:hover { color: var(--pp-fg); }
 .pp-toc a[aria-current] { color: var(--pp-accent); font-weight: 600; }
+
+/* Mermaid diagrams (R13): centred, never wider than the column; wide ones scroll in their box. */
+.markdown-body .pp-mermaid {
+  margin: 0 0 var(--pp-space);
+  overflow-x: auto;
+  text-align: center;
+}
+.markdown-body .pp-mermaid > svg { max-width: 100%; height: auto; }
+.markdown-body .pp-mermaid-error {
+  margin: 0 0 0.5em;
+  color: var(--pp-fg-muted);
+  font-family: var(--pp-font-mono);
+  font-size: var(--pp-font-size-small);
+  white-space: pre-wrap; /* Mermaid points at the error with a caret on its own line */
+  text-align: start;
+}
+.markdown-body .pp-mermaid-source { text-align: start; }

@@ -11,8 +11,23 @@ const watch = process.argv.includes('--dev');
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 
+// Mermaid's optional ELK layout (`layout: elk`) pulls in elkjs, which is EPL-2.0 / GPL-3.0 and
+// 1.5 MB. It is left out: such diagrams show an error and their source instead.
+const withoutElk = {
+  name: 'without-elk',
+  setup(b) {
+    b.onResolve({ filter: /^elkjs(\/|$)/ }, (args) => ({ path: args.path, namespace: 'without-elk' }));
+    b.onLoad({ filter: /.*/, namespace: 'without-elk' }, () => ({
+      contents: 'export default class { constructor() { throw new Error('
+        + '"The ELK layout is not included in previewPlus. Remove layout: elk to use the default layout."); } }',
+      loader: 'js',
+    }));
+  },
+};
+
 await build({
   absWorkingDir: root,
+  plugins: [withoutElk],
   entryPoints: { 'markdown/viewer': 'src/markdown/main.ts' },
   outdir: 'dist',
   bundle: true,

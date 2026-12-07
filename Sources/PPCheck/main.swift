@@ -94,6 +94,32 @@ final class Checks {
         f.window.orderOut(nil)
     }
 
+    func diagramChecks() async throws {
+        print("markdown: Mermaid diagrams")
+        let f = try open("# Diagram\n\n```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```\n\n```mermaid\nflowchart LR\n  A -->\n```\n")
+        f.window.appearance = NSAppearance(named: .aqua)
+        _ = await wait(until: { f.renders() >= 1 })
+        let drawn = await js(f.view, "document.querySelectorAll('.pp-mermaid > svg').length")
+        let labels = await js(f.view, "document.querySelector('.pp-mermaid > svg')?.textContent ?? ''")
+        expect(drawn == "1" && labels.contains("Start") && labels.contains("End"), "a Mermaid block draws as a diagram (\(drawn) drawn)")
+        let error = await js(f.view, "document.querySelector('.pp-mermaid-error')?.textContent ?? ''")
+        let source = await js(f.view, "document.querySelector('.pp-mermaid-source')?.textContent ?? ''")
+        expect(error.contains("Parse error") && source.contains("A -->"), "a broken diagram shows its error and keeps its source")
+        expect(await js(f.view, "document.querySelectorAll('body > svg, body > div[id^=\"dpp-mermaid\"]').length") == "0",
+               "Mermaid leaves no scratch elements behind")
+
+        let fill = "document.querySelector('.pp-mermaid > svg .node rect, .pp-mermaid > svg .node polygon') && getComputedStyle(document.querySelector('.pp-mermaid > svg .node rect, .pp-mermaid > svg .node polygon')).fill"
+        let light = await js(f.view, fill)
+        f.window.appearance = NSAppearance(named: .darkAqua)
+        var dark = light
+        for _ in 0..<50 where dark == light {
+            try? await Task.sleep(for: .milliseconds(100))
+            dark = await js(f.view, fill)
+        }
+        expect(light == "rgb(238, 234, 253)" && dark == "rgb(47, 42, 69)", "diagram colours follow light and dark live (\(light) → \(dark))")
+        f.window.orderOut(nil)
+    }
+
     func viewOptionChecks() async throws {
         print("markdown: table of contents, full width, wide tables")
         for key in ["ViewerFullWidth", "ViewerShowTableOfContents", "ViewerTableOfContentsWidth"] { UserDefaults.standard.removeObject(forKey: key) }
@@ -180,6 +206,7 @@ final class Checks {
 
             try await markdownChecks()
             try await viewOptionChecks()
+            try await diagramChecks()
 
             print("reload follows a moved file")
             let m = try open("first")
