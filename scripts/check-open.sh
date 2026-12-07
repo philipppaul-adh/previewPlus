@@ -35,7 +35,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/check-open.XXXXXX")"
 LOG="$WORK/log.txt"
 STREAM=""
 cleanup() {
-  [ -n "$STREAM" ] && kill "$STREAM" 2>/dev/null || true
+  if [ -n "$STREAM" ]; then kill "$STREAM" 2>/dev/null; wait "$STREAM" 2>/dev/null; fi
   pkill -TERM -x "$APP_NAME" 2>/dev/null || true
   rm -rf "$WORK"
 }
