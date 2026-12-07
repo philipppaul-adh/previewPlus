@@ -22,6 +22,15 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/previewPlus" "$APP/Contents/MacOS/$APP_NAME"
 cp -R web/dist "$APP/Contents/Resources/web"
+# App icon: every size iconutil wants, scaled from the 1024 px master.
+ICONSET="$(mktemp -d)/AppIcon.iconset"
+mkdir -p "$ICONSET"
+for size in 16 32 128 256 512; do
+    sips -z $size $size Resources/icon/AppIcon.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size * 2)) $((size * 2)) Resources/icon/AppIcon.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$(dirname "$ICONSET")"
 sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" \
     -e "s|@APP_VERSION@|$APP_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
     -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/Info.plist.in > "$APP/Contents/Info.plist"
