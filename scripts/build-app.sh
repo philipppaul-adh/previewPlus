@@ -7,6 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source config/app.env
 CONFIG="${1:-release}"
+# macOS version strings take numbers only: 1.0.0-rc.1 shows as 1.0.0, told apart by BUILD_NUMBER.
+SHORT_VERSION="$(node web/scripts/semver.ts core "$APP_VERSION")" \
+  || { echo "build-app.sh: APP_VERSION=$APP_VERSION in config/app.env is not a semantic version" >&2; exit 1; }
 
 echo "==> web assets"
 # Reinstall when the lockfile is newer than the last install.
@@ -45,12 +48,12 @@ done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$(dirname "$ICONSET")"
 sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" \
-    -e "s|@APP_VERSION@|$APP_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
+    -e "s|@APP_VERSION@|$SHORT_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
     -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/Info.plist.in > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 sed -e "s|@APP_NAME@|$APP_NAME|g" -e "s|@BUNDLE_ID@|$BUNDLE_ID|g" -e "s|@QL_NAME@|$QL_NAME|g" \
-    -e "s|@APP_VERSION@|$APP_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
+    -e "s|@APP_VERSION@|$SHORT_VERSION|g" -e "s|@BUILD_NUMBER@|$BUILD_NUMBER|g" \
     -e "s|@MIN_MACOS@|$MIN_MACOS|g" Resources/QuickLook-Info.plist.in > "$APPEX/Contents/Info.plist"
 plutil -lint "$APPEX/Contents/Info.plist" >/dev/null
 

@@ -16,10 +16,12 @@ scripts/install.sh [--build]    # copies it to ~/Applications and registers it
 scripts/test.sh                 # Swift unit tests, web unit tests, pp-check end-to-end checks, type check
 scripts/snapshot.sh [files…]    # renders corpus/ to build/snapshots/*.{light,dark}.png
 scripts/check-open.sh [--default]   # launches the installed app on each extension; times, R4
+scripts/release.sh prepare|publish VERSION   # tag, build and publish a GitHub release
 open -a previewPlus corpus/readme.md   # after install.sh
 ```
 
-App name, bundle id and version live in `config/app.env`.
+App name, bundle id and version live in `config/app.env`. Releases follow semantic versioning;
+`scripts/release.sh` makes them (see [AGENTS.md](AGENTS.md) and [CHANGELOG.md](CHANGELOG.md)).
 
 `install.sh` does not change which app opens Markdown files; use the app's menu (previewPlus >
 Make previewPlus the Default for Markdown…). It leaves the installed copy as the only one Launch
