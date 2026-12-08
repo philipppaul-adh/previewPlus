@@ -7,6 +7,8 @@ Every release of previewPlus, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
 The first release: a fast, read-only Markdown viewer for macOS 14 or later on Apple silicon.
 
 ### Added
