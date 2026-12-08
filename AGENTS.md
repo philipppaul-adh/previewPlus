@@ -58,7 +58,8 @@ tickets, systems or colleagues.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md` for every change users can notice, in
   the same commit. Use the Keep a Changelog headings: Added, Changed, Deprecated, Removed,
   Fixed, Security.
-- Push, tag or publish only when the owner asks.
+- Push, tag, release or publish only when the owner asks. `release.sh prepare` tags locally,
+  so it too waits for the owner's request.
 
 ## Versioning
 
@@ -80,11 +81,18 @@ version, its safety guarantees, the Quick Look extension and the bundle id.
 | **MINOR**: adds something, breaks nothing | a new format (CSV), math or GitHub alerts, a new reading tool, a new setting |
 | **PATCH**: fixes without new features | bug and security fixes, speed, dependency updates with no visible change, docs |
 
+- Supporting more (a lower minimum macOS, Intel Macs, another file extension) is MINOR.
+  Claiming fewer file types is MAJOR, like dropping a feature.
+- A security fix that stops unsafe behaviour some documents relied on stays PATCH. Say what
+  stopped working under Security in the changelog.
+
 - Judge a dependency update by what users see, not by the dependency's version number.
 - Before 1.0.0, MINOR may also carry breaking changes (raising the minimum macOS gives 0.N+1.0).
   PATCH stays fixes only. 1.0.0 comes when the owner says so, at the earliest when milestones
   M0 to M6 are done.
-- Pre-releases are `X.Y.Z-rc.N` or `X.Y.Z-beta.N` and become GitHub pre-releases.
+- Pre-releases use `X.Y.Z-beta.N` or `X.Y.Z-rc.N` (any valid semver pre-release is accepted) and
+  become GitHub pre-releases. The final `X.Y.Z` may follow with an empty `[Unreleased]`; its
+  release notes then list the changes of its pre-releases.
 
 ## Releasing
 
@@ -94,11 +102,14 @@ version, its safety guarantees, the Quick Look extension and the bundle id.
    that the version is above the last tag, sets `APP_VERSION` and `BUILD_NUMBER`, dates the
    changelog section, and runs `test.sh` and `build-app.sh`. Then it commits "Release X.Y.Z",
    tags `vX.Y.Z`, and writes the zip, its SHA-256 and the release notes to `build/release/`.
-   If anything fails before the commit, it restores `config/app.env` and `CHANGELOG.md`.
+   If it stops before the commit (a failure, Ctrl-C), it restores `config/app.env` and
+   `CHANGELOG.md`; after the commit, it prints how to undo.
 3. The owner checks the build: closes previewPlus, runs `scripts/install.sh`, tries it, and runs
    `scripts/check-open.sh` for the timing numbers R22 asks for at each release.
 4. `scripts/release.sh publish X.Y.Z`, only when the owner asks. It pushes `main` and the tag
-   together, then creates the GitHub release with the zip, the checksum and the notes.
+   together, then creates the GitHub release with the zip, the checksum and the notes. It
+   checks first that `gh` is logged in and that the release does not exist. If it stops after
+   the push, run it again.
 
 To undo before publishing: `git tag -d vX.Y.Z && git reset --hard HEAD~1`. Never move or delete
 a published tag; fix a bad release with a new PATCH release.

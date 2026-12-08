@@ -183,7 +183,9 @@ private func expectInert(_ html: String) {
         let page = try renderer.page(forFileAt: file)
         let seconds = Date().timeIntervalSince(start)
         print("5 MB file: \(Int(seconds * 1000)) ms for the first \(renderer.maxSourceBytes / 1024) KB")
+        // The truncation note proves the cap applied. The time limit only catches a hang: on a busy
+        // machine a normal run (about 1 s) has taken 8 s. Timing targets belong to check-open.sh.
         #expect(page.html.contains(#"<p class="pp-ql-truncated">"#))
-        #expect(seconds < 5)
+        #expect(seconds < 30)
     }
 }

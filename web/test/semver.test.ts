@@ -28,6 +28,9 @@ test('semver: precedence follows semver.org', () => {
   assert.equal(compare('1.2.0', '1.10.0'), -1, 'numbers, not text');
   assert.equal(compare('2.0.0', '1.99.99'), 1);
   assert.equal(compare('0.1.0', '0.1.0'), 0);
+  // Numeric identifiers have no size limit: compared exactly, not as rounded floats.
+  assert.equal(compare('1.0.0-9007199254740993', '1.0.0-9007199254740992'), 1);
+  assert.equal(compare('1.0.0-9007199254740992', '1.0.0-9007199254740993'), -1);
   assert.throws(() => compare('1.0', '1.0.0'));
 });
 

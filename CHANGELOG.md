@@ -27,5 +27,5 @@ The first release: a fast, read-only Markdown viewer for macOS 14 or later on Ap
 
 ### Security
 
-- No scripts from documents, no network access, and images only from the document's folder.
-  `javascript:` links and remote images are blocked.
+- No scripts from documents and no network access. Images load only from the document's folder
+  and its subfolders; `javascript:` links and remote images are blocked.

@@ -1,3 +1,6 @@
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 // Semantic Versioning 2.0.0 (https://semver.org) for scripts/release.sh: checks a version and
 // compares two. Build metadata (+...) is not accepted: releases are told apart by their number.
 //   node web/scripts/semver.ts valid 1.2.0-rc.1      exit 0 if valid, 1 if not
@@ -39,7 +42,7 @@ export function compare(a: string, b: string): number {
     if (p === q) continue;
     const pNumeric = /^\d+$/.test(p);
     const qNumeric = /^\d+$/.test(q);
-    if (pNumeric && qNumeric) return Number(p) < Number(q) ? -1 : 1;
+    if (pNumeric && qNumeric) return BigInt(p) < BigInt(q) ? -1 : 1; // no size limit in semver
     if (pNumeric !== qNumeric) return pNumeric ? -1 : 1; // numbers come before words
     return p < q ? -1 : 1; // ASCII order
   }
@@ -53,7 +56,9 @@ export function core(text: string): string {
   return `${version.major}.${version.minor}.${version.patch}`;
 }
 
-if (import.meta.main) {
+// Run as a script, not imported. (import.meta.main needs Node 24.2; this works on every Node
+// that runs TypeScript.)
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, a, b] = process.argv.slice(2);
   try {
     if (command === 'valid' && a !== undefined) process.exit(parse(a) ? 0 : 1);
